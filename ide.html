@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulse IDE — The Pulse Book</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#171e2b;--text:#eef2fa;--muted:#b1bdcf;--accent:#9eaeff;--line:#30394a;--good:#8fe0a8;--bad:#ff9a9a;--warn:#ffc978;--code:#0b101a}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",Arial,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line);background:#121a27;flex-wrap:wrap}
+header h1{font-size:1.05rem;margin:0;letter-spacing:.3px}
+header h1 span{color:var(--muted);font-weight:400}
+header .spacer{flex:1}
+header a,header button{color:var(--text)}
+header a{text-decoration:none;border:1px solid var(--line);padding:5px 12px;border-radius:9px;font-size:.92rem}
+header a:hover{border-color:var(--accent);color:var(--accent)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding:14px 18px 18px;min-height:0}
+section{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:#141c2a;flex-wrap:wrap}
+.bar .title{font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:auto}
+button,select{font:inherit;font-size:.9rem;color:var(--text);background:#222c40;border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button.primary{background:#2b3a5e;border-color:#44598a}
+button.primary:hover{background:#34476f}
+.code{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);min-height:0;background:var(--code)}
+#gutter{margin:0;padding:12px 8px 12px 12px;color:#5c6b85;text-align:right;font:14px/1.55 Consolas,"Cascadia Code",monospace;user-select:none;overflow:hidden;border-right:1px solid #1c2434;background:#0a0f18}
+#code{width:100%;height:100%;min-height:320px;resize:none;border:0;outline:none;padding:12px 14px;background:transparent;color:#e7eeff;font:14px/1.55 Consolas,"Cascadia Code",monospace;tab-size:2;white-space:pre;overflow:auto}
+#output{margin:0;padding:12px 14px;flex:1;overflow:auto;font:14px/1.6 Consolas,"Cascadia Code",monospace;white-space:pre-wrap;word-break:break-word;color:#dff3e6;min-height:120px}
+#output .err{color:var(--bad)}
+#output .none{color:#5c6b85}
+#status{padding:8px 14px;border-top:1px solid var(--line);font-size:.86rem;color:var(--muted);background:#141c2a;display:flex;gap:14px;flex-wrap:wrap}
+#status .ok{color:var(--good)}
+#status .bad{color:var(--bad)}
+.note{padding:10px 14px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted);line-height:1.55}
+.note strong{color:var(--text)}
+@media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) minmax(200px,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pulse IDE <span>· browser preview</span></h1>
+  <div class="spacer"></div>
+  <a href="index.html">← The Pulse Book</a>
+</header>
+
+<main>
+  <section>
+    <div class="bar">
+      <span class="title">Program</span>
+      <button class="primary" id="run" title="Ctrl+Enter">▶ Run</button>
+      <select id="examples" title="Load an example">
+        <option value="">Examples…</option>
+      </select>
+      <button id="copy" title="Copy the program">Copy</button>
+      <button id="download" title="Download as a .pulse file">Download</button>
+      <button id="clear" title="Start again">New</button>
+    </div>
+    <div class="code">
+      <pre id="gutter">1</pre>
+      <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Pulse program"></textarea>
+    </div>
+  </section>
+
+  <section>
+    <div class="bar">
+      <span class="title">Output</span>
+      <button id="clearOutput">Clear output</button>
+    </div>
+    <pre id="output"><span class="none">Press Run to start your program.</span></pre>
+    <div id="status">Ready.</div>
+    <div class="note">
+      <strong>This is a preview.</strong> It runs most of the language that the
+      book teaches, in your browser. It is not the real compiler. The real
+      compiler builds a fast native program: <code>pulse run file.pulse</code>.
+      Not available here: match, generators, modules, pointers and memory
+      tools, files, the network, and integers bigger than 2<sup>53</sup>.
+    </div>
+  </section>
+</main>
+
+<script src="pulse.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const code = document.getElementById("code");
+  const gutter = document.getElementById("gutter");
+  const output = document.getElementById("output");
+  const status = document.getElementById("status");
+  const runButton = document.getElementById("run");
+  const examples = document.getElementById("examples");
+
+  const EXAMPLES = [
+    ["Hello", 'output("Hello, world!")\noutput(f"2 + 3 is {2 + 3}")'],
+    ["Numbers", 'let total = 0\nloop n in range(1, 6) {\n    total += n\n}\noutput("Sum 1 to 5 is", total)\noutput(7 // 2, -7 % 3, 2 ** 10)'],
+    ["Text", 'let name = "Ada"\noutput(f"Hello {name}")\noutput("pulse".upper(), "  hi  ".trim())\noutput("a,b,c".split(",").join(" + "))\noutput("Hello"[::-1])'],
+    ["Lists", 'let items = [3, 1, 2]\nitems.sort()\noutput(items.join(","))\nitems.append(4)\noutput(items.length(), items.sum())\nlet squares = [loop n in items {n * n}]\noutput(squares.join(","))'],
+    ["Dictionaries", 'let ages = {"Ada": 36, "Leo": 14}\nloop name in ages {\n    output(f"{name} is {ages[name]}")\n}\noutput(ages.get("Bob", 0))'],
+    ["Conditions", 'let score = 72\nif score >= 90 {\n    output("excellent")\n} else if score >= 50 {\n    output("pass")\n} else {\n    output("try again")\n}'],
+    ["Functions", 'func total(start, ...values) {\n    let result = start\n    loop value in values {\n        result += value\n    }\n    return result\n}\noutput(total(10, 1, 2, 3))'],
+    ["Classes", 'class Player {\n    let name = "unknown"\n    let health = 100\n\n    func damage(this, amount) {\n        this.health = this.health - amount\n        return this.health\n    }\n}\nlet player = new Player("Ada", 100)\noutput(player.name, player.damage(25))'],
+    ["Errors", 'try {\n    let values = [10]\n    output(values[8])\n} catch problem {\n    output("Caught:", problem.trim())\n} finally {\n    output("Cleanup finished")\n}'],
+    ["FizzBuzz", 'loop n in range(1, 16) {\n    if n % 15 == 0 {\n        output("FizzBuzz")\n    } else if n % 3 == 0 {\n        output("Fizz")\n    } else if n % 5 == 0 {\n        output("Buzz")\n    } else {\n        output(n)\n    }\n}'],
+    ["Temperature table", 'func to_fahrenheit(celsius) {\n    return celsius * 9 / 5 + 32\n}\nloop c in range(-10, 31, 10) {\n    output(f"{c} C is {to_fahrenheit(c)} F")\n}']
+  ];
+
+  for (const [label] of EXAMPLES) {
+    const option = document.createElement("option");
+    option.value = label;
+    option.textContent = label;
+    examples.appendChild(option);
+  }
+
+  function updateGutter() {
+    const lines = code.value.split("\n").length;
+    let text = "";
+    for (let i = 1; i <= lines; i += 1) text += i + "\n";
+    gutter.textContent = text;
+    gutter.scrollTop = code.scrollTop;
+  }
+
+  function setStatus(text, kind) {
+    status.textContent = text;
+    status.className = kind || "";
+  }
+
+  function showResult(result) {
+    if (result.error) {
+      const lines = result.output;
+      output.textContent = "";
+      if (lines.length > 0) output.appendChild(document.createTextNode(lines.join("\n") + "\n"));
+      const error = document.createElement("span");
+      error.className = "err";
+      error.textContent = (result.line ? "line " + result.line + ": " : "") + result.error;
+      output.appendChild(error);
+      setStatus(result.line ? "Error at line " + result.line : "Error", "bad");
+      return;
+    }
+    output.textContent = result.output.length > 0
+      ? result.output.join("\n")
+      : "(the program printed nothing)";
+    const count = result.output.length;
+    setStatus("Finished. " + count + (count === 1 ? " line" : " lines") + " of output.", "ok");
+  }
+
+  function run() {
+    const result = window.Pulse.run(code.value);
+    showResult(result);
+    try {
+      window.localStorage.setItem("pulse-ide-code", code.value);
+    } catch (error) {
+      /* storage can be blocked; the program still runs */
+    }
+    return result;
+  }
+
+  runButton.addEventListener("click", run);
+  document.getElementById("clearOutput").addEventListener("click", function () {
+    output.textContent = "(no output yet)";
+    setStatus("Output cleared.", "");
+  });
+  document.getElementById("clear").addEventListener("click", function () {
+    code.value = 'output("Hello, world!")\n';
+    updateGutter();
+    output.textContent = "Press Run to start your program.";
+    setStatus("Ready.", "");
+    code.focus();
+  });
+  document.getElementById("copy").addEventListener("click", function () {
+    code.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code.value);
+    } else {
+      document.execCommand("copy");
+    }
+    setStatus("Copied the program to the clipboard.", "ok");
+    code.setSelectionRange(0, 0);
+  });
+  document.getElementById("download").addEventListener("click", function () {
+    const blob = new Blob([code.value], { type: "text/plain" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "main.pulse";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+    setStatus("Downloaded main.pulse. Run it with: pulse run main.pulse", "ok");
+  });
+
+  examples.addEventListener("change", function () {
+    const found = EXAMPLES.find(function (item) { return item[0] === examples.value; });
+    if (!found) return;
+    code.value = found[1] + "\n";
+    updateGutter();
+    run();
+    examples.value = "";
+  });
+
+  code.addEventListener("input", updateGutter);
+  code.addEventListener("scroll", function () { gutter.scrollTop = code.scrollTop; });
+  code.addEventListener("keydown", function (event) {
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const start = code.selectionStart;
+      const end = code.selectionEnd;
+      code.value = code.value.slice(0, start) + "  " + code.value.slice(end);
+      code.selectionStart = code.selectionEnd = start + 2;
+      updateGutter();
+    }
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      run();
+    }
+  });
+
+  // A link from the book carries its example in the hash: ide.html#code=...
+  let initial = null;
+  if (location.hash.startsWith("#code=")) {
+    try {
+      initial = decodeURIComponent(location.hash.slice(6));
+    } catch (error) {
+      initial = null;
+    }
+  }
+  if (initial === null) {
+    try {
+      initial = window.localStorage.getItem("pulse-ide-code");
+    } catch (error) {
+      initial = null;
+    }
+  }
+  if (initial === null) {
+    initial = 'output("Hello, world!")\n\nlet name = "Ada"\noutput(f"2 + 2 is {2 + 2}, {name}")\n\nloop n in range(3) {\n    output("turn", n + 1)\n}\n';
+  }
+  code.value = initial;
+  updateGutter();
+
+  if (/[?&]run=1/.test(location.search) || initial !== null) {
+    run();
+  }
+  code.focus();
+})();
+</script>
+</body>
+</html>

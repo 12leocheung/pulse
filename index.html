@@ -1,0 +1,4106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Pulse Book</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#171e2b;--text:#eef2fa;--muted:#b1bdcf;--accent:#9eaeff;--line:#30394a;--good:#8fe0a8;--bad:#ff9a9a;--warn:#ffc978}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.68 "Segoe UI",Arial,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:34px 22px 80px}
+article{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,44px)}
+h1,h2,h3,h4{line-height:1.25}
+h1{font-size:2.2rem;margin-top:2.4em}
+h1:first-of-type{margin-top:0}
+h2{margin-top:2.2em;padding-top:.7em;border-top:1px solid var(--line);font-size:1.5rem}
+h3{margin-top:1.6em;font-size:1.16rem}
+h4{margin-top:1.3em;font-size:1rem}
+a{color:var(--accent)}
+code{font-family:Consolas,"Cascadia Code",monospace;background:#0c1220;padding:.12em .34em;border-radius:5px;color:#e1e8ff}
+pre{background:#0b101a;border:1px solid #2b3850;border-radius:12px;padding:16px;overflow:auto;line-height:1.5;margin:16px 0}
+pre code{background:transparent;padding:0;white-space:pre}
+pre.pulse{border-left:4px solid var(--accent)}
+pre.text{border-left:4px solid var(--good);color:#d7f5e1}
+pre.console{border-left:4px solid #9fd6ff;color:#d9efff}
+pre.pulse-error{border-left:4px solid var(--bad)}
+pre.pulse-fail{border-left:4px solid var(--warn)}
+table{border-collapse:collapse;display:block;overflow-x:auto;width:100%;margin:18px 0}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:#222c40}
+blockquote{border-left:3px solid var(--accent);padding-left:1em;color:var(--muted)}
+ul,ol{padding-left:1.4em}
+li{margin:.28em 0}
+hr{border:0;border-top:1px solid var(--line);margin:2.2em 0}
+.toc{background:#121a27;border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:26px 0 34px;max-height:70vh;overflow:auto}
+.toc h2{margin:0 0 .6em;border:0;padding:0;font-size:1.25rem}
+.toc ul{margin:.2em 0 .7em;padding-left:1.1em}
+.toc ul.top-list{margin:0;padding-left:0;list-style:none}
+.toc ul.top-list>li{margin:.5em 0}
+.toc li{margin:.1em 0}
+.toc .part-link{font-weight:600}
+.toc a{text-decoration:none}
+.toc a:hover{text-decoration:underline}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:1em;color:var(--muted);font-size:.92rem;margin-bottom:8px}
+.back{display:inline-block;margin-top:2.4em;color:var(--muted)}
+.try{margin:-6px 0 18px;text-align:right;font-size:.86rem}
+.try a{text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:3px 10px;color:var(--accent)}
+.try a:hover{background:#1d2a40}
+.ide-link{display:inline-block;padding:7px 16px;border-radius:10px;background:#2b3a5e;border:1px solid #44598a;color:#eef2fa;text-decoration:none;font-weight:600}
+.ide-link:hover{background:#34476f}
+@media print{body{background:#fff;color:#000}article{border:0;background:#fff}.toc{max-height:none}pre{background:#f4f4f4;color:#000}code{background:#eee;color:#000}a{color:#000}}
+</style></head>
+<body><main><article>
+<div class="top"><span>The Pulse Book</span><span>Pulse 0.9.0 · December 2026</span></div>
+<p><a class="ide-link" href="ide.html">Open the Pulse IDE →</a> <span style="color:var(--muted);font-size:.9rem">Run the examples in your browser.</span></p>
+<nav class="toc" id="contents">
+<h2>Contents</h2>
+<ul class="top-list">
+<li><a href="#how-to-read-this-book">How to read this book</a></li>
+<li class="part">
+<a class="part-link" href="#part-1-what-is-all-this">Part 1: What is all this?</a>
+<ul>
+<li><a href="#chapter-1-what-is-a-program">Chapter 1. What is a program?</a></li>
+<li><a href="#chapter-2-what-is-pulse">Chapter 2. What is Pulse?</a></li>
+<li><a href="#chapter-3-your-first-program">Chapter 3. Your first program</a></li>
+<li><a href="#chapter-4-the-four-pulse-commands">Chapter 4. The four Pulse commands</a></li>
+<li><a href="#chapter-5-how-the-computer-reads-your-file">Chapter 5. How the computer reads your file</a></li>
+<li><a href="#chapter-6-names">Chapter 6. Names</a></li>
+<li><a href="#chapter-7-what-a-value-is">Chapter 7. What a value is</a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-2-values-and-variables">Part 2: Values and variables</a>
+<ul>
+<li><a href="#chapter-8-variables-boxes-with-names">Chapter 8. Variables: boxes with names</a></li>
+<li><a href="#chapter-9-types-you-can-write">Chapter 9. Types you can write</a></li>
+<li><a href="#chapter-10-numbers-and-arithmetic">Chapter 10. Numbers and arithmetic</a></li>
+<li><a href="#chapter-11-yes-and-no-bool">Chapter 11. Yes and no: <code>bool</code></a></li>
+<li><a href="#chapter-12-text-string">Chapter 12. Text: <code>string</code></a></li>
+<li><a href="#chapter-13-none-no-value">Chapter 13. <code>none</code>: no value</a></li>
+<li><a href="#chapter-14-changing-a-value-s-type">Chapter 14. Changing a value's type</a></li>
+<li><a href="#chapter-15-showing-things-output">Chapter 15. Showing things: <code>output</code></a></li>
+<li><a href="#chapter-16-reading-from-the-user-input">Chapter 16. Reading from the user: <code>input</code></a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-3-collections">Part 3: Collections</a>
+<ul>
+<li><a href="#chapter-17-lists">Chapter 17. Lists</a></li>
+<li><a href="#chapter-18-tuples">Chapter 18. Tuples</a></li>
+<li><a href="#chapter-19-dictionaries">Chapter 19. Dictionaries</a></li>
+<li><a href="#chapter-20-sets">Chapter 20. Sets</a></li>
+<li><a href="#chapter-21-membership-contains">Chapter 21. Membership: <code>contains</code></a></li>
+<li><a href="#chapter-22-slices-and-steps">Chapter 22. Slices and steps</a></li>
+<li><a href="#chapter-23-building-a-list-with-one-line">Chapter 23. Building a list with one line</a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-4-making-choices-and-repeating-work">Part 4: Making choices and repeating work</a>
+<ul>
+<li><a href="#chapter-24-doing-something-only-if">Chapter 24. Doing something only if…</a></li>
+<li><a href="#chapter-25-repeating-work-loop-in">Chapter 25. Repeating work: <code>loop … in</code></a></li>
+<li><a href="#chapter-26-repeating-while-a-question-is-true">Chapter 26. Repeating while a question is true</a></li>
+<li><a href="#chapter-27-stopping-and-skipping">Chapter 27. Stopping and skipping</a></li>
+<li><a href="#chapter-28-range-a-line-of-numbers">Chapter 28. <code>range</code>: a line of numbers</a></li>
+<li><a href="#chapter-29-choosing-between-patterns-match">Chapter 29. Choosing between patterns: <code>match</code></a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-5-building-your-own-tools">Part 5: Building your own tools</a>
+<ul>
+<li><a href="#chapter-30-functions">Chapter 30. Functions</a></li>
+<li><a href="#chapter-31-a-function-that-calls-itself-recursion">Chapter 31. A function that calls itself: recursion</a></li>
+<li><a href="#chapter-32-cleanup-with-defer">Chapter 32. Cleanup with <code>defer</code></a></li>
+<li><a href="#chapter-33-inside-and-outside-scope">Chapter 33. Inside and outside: scope</a></li>
+<li><a href="#chapter-34-classes-your-own-kind-of-thing">Chapter 34. Classes: your own kind of thing</a></li>
+<li><a href="#chapter-35-instance-methods-written-as-calls">Chapter 35. Instance methods written as calls</a></li>
+<li><a href="#chapter-36-struct-a-small-record">Chapter 36. <code>struct</code>: a small record</a></li>
+<li><a href="#chapter-37-union-one-of-several-members">Chapter 37. <code>union</code>: one of several members</a></li>
+<li><a href="#chapter-38-enum-a-list-of-fixed-names">Chapter 38. <code>enum</code>: a list of fixed names</a></li>
+<li><a href="#chapter-39-operators-on-your-own-types">Chapter 39. Operators on your own types</a></li>
+<li><a href="#chapter-40-functions-that-work-for-many-types">Chapter 40. Functions that work for many types</a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-6-streams-of-values">Part 6: Streams of values</a>
+<ul>
+<li><a href="#chapter-41-iterators-taking-one-value-at-a-time">Chapter 41. Iterators: taking one value at a time</a></li>
+<li><a href="#chapter-42-lazy-pipelines">Chapter 42. Lazy pipelines</a></li>
+<li><a href="#chapter-43-generators-making-your-own-stream">Chapter 43. Generators: making your own stream</a></li>
+<li><a href="#chapter-44-a-class-that-is-its-own-iterator">Chapter 44. A class that is its own iterator</a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-7-when-something-goes-wrong">Part 7: When something goes wrong</a>
+<ul>
+<li><a href="#chapter-45-raising-an-error">Chapter 45. Raising an error</a></li>
+<li><a href="#chapter-46-catching-an-error-try-and-catch">Chapter 46. Catching an error: <code>try</code> and <code>catch</code></a></li>
+<li><a href="#chapter-47-reading-the-messages">Chapter 47. Reading the messages</a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-8-files-that-work-together">Part 8: Files that work together</a>
+<ul>
+<li><a href="#chapter-48-using-another-file-modules">Chapter 48. Using another file: modules</a></li>
+<li><a href="#chapter-49-tool-groups">Chapter 49. Tool groups</a></li>
+<li><a href="#chapter-50-math-number-tools">Chapter 50. <code>math</code>: number tools</a></li>
+<li><a href="#chapter-51-time-the-clock-and-waiting">Chapter 51. <code>time</code>: the clock and waiting</a></li>
+<li><a href="#chapter-52-text-characters-and-codes">Chapter 52. <code>text</code>: characters and codes</a></li>
+<li><a href="#chapter-53-json-text-that-computers-share">Chapter 53. <code>json</code>: text that computers share</a></li>
+<li><a href="#chapter-54-path-names-of-files">Chapter 54. <code>path</code>: names of files</a></li>
+<li><a href="#chapter-55-file-reading-and-writing">Chapter 55. <code>file</code>: reading and writing</a></li>
+<li><a href="#chapter-56-directory-folders">Chapter 56. <code>directory</code>: folders</a></li>
+<li><a href="#chapter-57-net-talking-to-a-web-server">Chapter 57. <code>net</code>: talking to a web server</a></li>
+<li><a href="#chapter-58-random-chance">Chapter 58. <code>random</code>: chance</a></li>
+<li><a href="#chapter-59-init-runtime-settings">Chapter 59. <code>init</code>: runtime settings</a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-9-memory-and-low-level-tools">Part 9: Memory and low-level tools</a>
+<ul>
+<li><a href="#chapter-60-addresses-where-a-value-lives">Chapter 60. Addresses: where a value lives</a></li>
+<li><a href="#chapter-61-the-memory-tools">Chapter 61. The <code>memory</code> tools</a></li>
+<li><a href="#chapter-62-stack-and-heap-how-long-a-value-lives">Chapter 62. <code>stack</code> and <code>heap</code>: how long a value lives</a></li>
+<li><a href="#chapter-63-fixed-size-arrays-and-pointer-arithmetic">Chapter 63. Fixed-size arrays and pointer arithmetic</a></li>
+<li><a href="#chapter-64-bitwise-operators">Chapter 64. Bitwise operators</a></li>
+<li><a href="#chapter-65-volatile-always-read-the-real-value">Chapter 65. <code>volatile</code>: always read the real value</a></li>
+<li><a href="#chapter-66-comptime-work-done-while-compiling">Chapter 66. <code>comptime</code>: work done while compiling</a></li>
+<li><a href="#chapter-67-talking-to-c">Chapter 67. Talking to C</a></li>
+</ul>
+</li>
+<li class="part">
+<a class="part-link" href="#part-10-finishing-up">Part 10: Finishing up</a>
+<ul>
+<li><a href="#chapter-68-strict-mode-and-loose">Chapter 68. Strict mode and <code>--loose</code></a></li>
+<li><a href="#chapter-69-mistakes-that-everybody-makes">Chapter 69. Mistakes that everybody makes</a></li>
+<li><a href="#chapter-70-program-one-a-temperature-table">Chapter 70. Program one: a temperature table</a></li>
+<li><a href="#chapter-71-program-two-a-small-calculator">Chapter 71. Program two: a small calculator</a></li>
+<li><a href="#chapter-72-program-three-a-small-list-of-notes">Chapter 72. Program three: a small list of notes</a></li>
+<li><a href="#chapter-73-how-a-real-program-is-made">Chapter 73. How a real program is made</a></li>
+<li><a href="#chapter-74-quick-reference">Chapter 74. Quick reference</a></li>
+<li><a href="#chapter-75-word-list">Chapter 75. Word list</a></li>
+<li><a href="#chapter-76-what-pulse-cannot-do-yet">Chapter 76. What Pulse cannot do yet</a></li>
+<li><a href="#chapter-77-one-windows-detail">Chapter 77. One Windows detail</a></li>
+<li><a href="#chapter-78-where-to-go-next">Chapter 78. Where to go next</a></li>
+<li><a href="#chapter-79-how-this-book-was-checked">Chapter 79. How this book was checked</a></li>
+</ul>
+</li>
+</ul>
+</nav>
+<h1 id="the-pulse-book">The Pulse Book</h1>
+<p><strong>A complete guide for a person who has never written a program.</strong> For Pulse version 0.9.0. December 2026.</p>
+<hr />
+<h2 id="how-to-read-this-book">How to read this book</h2>
+<p>This book starts at the very beginning. It assumes you know nothing about programs. Every new word is explained before it is used.</p>
+<p>Read the chapters in order. Do the small examples. Type them yourself. Change them and see what happens. That is how people learn.</p>
+<p>Every chapter has three kinds of text:</p>
+<ul>
+  <li><strong>Words to know</strong> — a short list of new words and what they mean.</li>
+  <li><strong>Code</strong> — a piece of a Pulse program in a grey box.</li>
+  <li><strong>What you see</strong> — the exact text the program prints.</li>
+</ul>
+<p>You do not need to remember everything. Use the last part of the book, "Quick reference", when you forget something.</p>
+<hr />
+<h1 id="part-1-what-is-all-this">Part 1: What is all this?</h1>
+<h2 id="chapter-1-what-is-a-program">Chapter 1. What is a program?</h2>
+<p>A computer is a machine. It does nothing by itself. You must tell it what to do.</p>
+<p>A <strong>program</strong> is a list of orders for the computer. The computer follows the orders one by one, from the first to the last. Then it stops.</p>
+<p>Here is a very small program:</p>
+<pre class="code pulse"><code>output(&quot;Hello!&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22Hello%21%22%29">Try this example in the IDE →</a></p>
+<p>This program gives the computer one order: show the text <code>Hello!</code> on the screen.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Program</strong> — a list of orders for a computer.</li>
+  <li><strong>Order</strong> — one instruction, such as "show this text".</li>
+  <li><strong>Text</strong> — letters, numbers and signs that a person reads.</li>
+</ul>
+<h2 id="chapter-2-what-is-pulse">Chapter 2. What is Pulse?</h2>
+<p><strong>Pulse</strong> is a language. People use languages to talk to computers. Pulse is one of them. You write orders in Pulse, and the computer does them.</p>
+<p>Pulse has a helper program called a <strong>compiler</strong>. You give the compiler a file of Pulse orders. The compiler turns the file into a <strong>program file</strong> that the computer can run.</p>
+<pre class="code"><code>your file  -&gt;  Pulse compiler  -&gt;  a program the computer can run
+ (text)                              (a file with .exe on Windows)</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Language</strong> — a set of words and rules to give orders.</li>
+  <li><strong>Compiler</strong> — a program that turns Pulse text into a runnable program.</li>
+  <li><strong>Source file</strong> — the file where you write your Pulse orders. Its name ends</li>
+</ul>
+<p>in <code>.pulse</code>.</p>
+<p>You do not need to understand the compiler. You only need two ideas:</p>
+<ol>
+  <li>You write a <code>.pulse</code> file.</li>
+  <li>You ask Pulse to run that file.</li>
+</ol>
+<h2 id="chapter-3-your-first-program">Chapter 3. Your first program</h2>
+<p>You need a place to type. That place is a <strong>terminal</strong> (also called a command prompt). It is a window where you type words and press Enter.</p>
+<p>First, check that Pulse is ready:</p>
+<pre class="code console"><code>pulse doctor</code></pre>
+<p>Pulse answers with a report. Look for <code>OK</code>. If you see <code>PROBLEM</code>, Pulse is not installed well. Install it again.</p>
+<p>Now make a new project folder:</p>
+<pre class="code console"><code>pulse new MyFirstProgram</code></pre>
+<p>This makes a folder named <code>MyFirstProgram</code>. Inside it is a file named <code>main.pulse</code>. That file is your program.</p>
+<p>Go into the folder and run the file:</p>
+<pre class="code console"><code>cd MyFirstProgram
+pulse run main.pulse</code></pre>
+<p>You see this:</p>
+<pre class="code text"><code>Pulse build successful!
+Executable: .../MyFirstProgram/main.exe
+Generated C: .../MyFirstProgram/main.c
+
+--- Running Pulse program ---
+Hello, world!
+Welcome to Pulse!</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Terminal</strong> — a window where you type commands.</li>
+  <li><strong>Command</strong> — a word you type in the terminal, such as <code>pulse run</code>.</li>
+  <li><strong>Folder</strong> — a place that holds files.</li>
+  <li><strong>Run</strong> — start a program and let it do its work.</li>
+</ul>
+<h2 id="chapter-4-the-four-pulse-commands">Chapter 4. The four Pulse commands</h2>
+<p>Pulse understands four commands.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pulse doctor</code></td>
+<td>Checks that Pulse and its tools are ready.</td>
+</tr>
+<tr>
+<td><code>pulse new NAME</code></td>
+<td>Makes a new project folder with a <code>main.pulse</code> file.</td>
+</tr>
+<tr>
+<td><code>pulse build FILE</code></td>
+<td>Turns the file into a program.</td>
+</tr>
+<tr>
+<td><code>pulse build FILE --run</code></td>
+<td>Builds the program, then runs it.</td>
+</tr>
+<tr>
+<td><code>pulse run FILE</code></td>
+<td>Turns the file into a program, then runs it.</td>
+</tr>
+</tbody>
+</table>
+<p><code>pulse build</code> and <code>pulse run</code> understand some extra switches:</p>
+<table>
+<thead>
+<tr>
+<th>Switch</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-o PATH</code></td>
+<td>Puts the program at a different place or name.</td>
+</tr>
+<tr>
+<td><code>--cc NAME</code></td>
+<td>Uses a chosen C compiler, for example <code>--cc clang</code>.</td>
+</tr>
+<tr>
+<td><code>--link LIB</code></td>
+<td>Links a native library. You can write it more than once.</td>
+</tr>
+<tr>
+<td><code>--show-vars</code></td>
+<td>Prints the program-wide variables when the program ends.</td>
+</tr>
+<tr>
+<td><code>--loose</code></td>
+<td>Allows some old forms of the language (see Chapter 59).</td>
+</tr>
+<tr>
+<td><code>--strict</code></td>
+<td>Rejects the old forms. This is the normal behaviour.</td>
+</tr>
+</tbody>
+</table>
+<p><code>--show-vars</code> prints the top-level variables after the program ends. It helps you see the final state of a small program.</p>
+<pre class="code pulse"><code>let score = 10
+let name = &quot;Ada&quot;
+loop i in range(2) { score += i }</code></pre>
+<p class="try"><a href="ide.html#code=let%20score%20%3D%2010%0Alet%20name%20%3D%20%22Ada%22%0Aloop%20i%20in%20range%282%29%20%7B%20score%20%2B%3D%20i%20%7D">Try this example in the IDE →</a></p>
+<pre class="code console"><code>pulse build vars.pulse --show-vars</code></pre>
+<p>The program prints nothing itself, and then this list appears:</p>
+<pre class="code text"><code>--- Global variables ---
+i = 1
+name = Ada
+score = 11</code></pre>
+<p><code>i</code> is there because a loop variable belongs to the top level here.</p>
+<p>Example:</p>
+<pre class="code console"><code>pulse build main.pulse -o test.exe</code></pre>
+<p>This makes a program named <code>test.exe</code>.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Switch</strong> (or <strong>flag</strong>) — an extra word after a command that changes what</li>
+</ul>
+<p>the command does.</p>
+<ul>
+  <li><strong>Library</strong> — code written by other people that your program can use.</li>
+</ul>
+<h2 id="chapter-5-how-the-computer-reads-your-file">Chapter 5. How the computer reads your file</h2>
+<p>A Pulse file is read from top to bottom. The computer does the first order, then the second, then the third.</p>
+<pre class="code pulse"><code>output(&quot;one&quot;)
+output(&quot;two&quot;)
+output(&quot;three&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22one%22%29%0Aoutput%28%22two%22%29%0Aoutput%28%22three%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>one
+two
+three</code></pre>
+<h3 id="lines">Lines</h3>
+<p>Each order stands on its own line:</p>
+<pre class="code pulse"><code>let age = 14
+output(age)</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2014%0Aoutput%28age%29">Try this example in the IDE →</a></p>
+<p>You may also put two orders on one line, with a <strong>semicolon</strong> <code>;</code> between them:</p>
+<pre class="code pulse"><code>output(&quot;one&quot;); output(&quot;two&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22one%22%29%3B%20output%28%22two%22%29">Try this example in the IDE →</a></p>
+<h3 id="spaces">Spaces</h3>
+<p>Spaces and empty lines do not change what the program does. Use them to make the file easy to read.</p>
+<p>These two programs do the same thing:</p>
+<pre class="code pulse"><code>output(&quot;hi&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22hi%22%29">Try this example in the IDE →</a></p>
+<pre class="code pulse"><code>output(   &quot;hi&quot;   )</code></pre>
+<p class="try"><a href="ide.html#code=output%28%20%20%20%22hi%22%20%20%20%29">Try this example in the IDE →</a></p>
+<pre class="code text"><code>hi</code></pre>
+<h3 id="comments">Comments</h3>
+<p>A <strong>comment</strong> is a note for people. The computer ignores it. A comment starts with <code>#</code> and lasts until the end of the line.</p>
+<pre class="code pulse"><code># This line is only a note. The computer skips it.
+output(&quot;done&quot;)   # This note is also skipped.</code></pre>
+<p class="try"><a href="ide.html#code=%23%20This%20line%20is%20only%20a%20note.%20The%20computer%20skips%20it.%0Aoutput%28%22done%22%29%20%20%20%23%20This%20note%20is%20also%20skipped.">Try this example in the IDE →</a></p>
+<h3 id="braces">Braces</h3>
+<p>Braces <code>{</code> and <code>}</code> group orders together. You will see them in Chapter 21. The computer does not care about the indentation (the spaces at the left). People use indentation so the file is easy to read.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Semicolon</strong> — the sign <code>;</code>.</li>
+  <li><strong>Comment</strong> — a note for people that the computer skips.</li>
+</ul>
+<h2 id="chapter-6-names">Chapter 6. Names</h2>
+<p>A <strong>name</strong> is a word you choose. Use names for things you store.</p>
+<p>Rules for a name:</p>
+<ul>
+  <li>It starts with a letter (A–Z, a–z) or an underscore <code>_</code>.</li>
+  <li>After the first letter, it can also have digits.</li>
+  <li>It has no spaces.</li>
+  <li>Upper case and lower case are different. <code>age</code> and <code>Age</code> are two different</li>
+</ul>
+<p>names.</p>
+<p>Good names:</p>
+<pre class="code pulse"><code>let age = 14
+let player_score = 100
+let _secret = 1</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2014%0Alet%20player_score%20%3D%20100%0Alet%20_secret%20%3D%201">Try this example in the IDE →</a></p>
+<p>Names that are not allowed:</p>
+<pre class="code pulse-error"><code>let 2fast = 1</code></pre>
+<pre class="code text"><code>Pulse error: Unexpected character &#x27;2&#x27; at line 1, column 5.</code></pre>
+<h3 id="words-that-are-taken">Words that are taken</h3>
+<p>Some words already have a job in Pulse. You cannot use them as your own names. Here is the full list:</p>
+<pre class="code text"><code>func  return  true  false  none  in  contains  and  or  not  new
+if  else  loop  break  skip  class  struct  union  volatile
+let  const  stack  heap  use  error  enum  defer  yield
+match  case  default  try  catch  finally</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Reserved word</strong> — a word that already belongs to Pulse, so you cannot use</li>
+</ul>
+<p>it as a name.</p>
+<h2 id="chapter-7-what-a-value-is">Chapter 7. What a value is</h2>
+<p>Everything your program works with is a <strong>value</strong>. A value is a piece of information.</p>
+<p>Some values:</p>
+<pre class="code text"><code>5            the number five
+&quot;hello&quot;      the word hello
+true         yes
+false        no
+none         nothing</code></pre>
+<p>Values come in kinds, called <strong>types</strong>. The type tells the computer what the value is and what you can do with it.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Value</strong> — one piece of information.</li>
+  <li><strong>Type</strong> — the kind of a value.</li>
+</ul>
+<hr />
+<h1 id="part-2-values-and-variables">Part 2: Values and variables</h1>
+<h2 id="chapter-8-variables-boxes-with-names">Chapter 8. Variables: boxes with names</h2>
+<p>A <strong>variable</strong> is a named box that holds one value.</p>
+<p>Think of a box with a label. The label is the name. Inside the box is the value.</p>
+<p>You make a box like this:</p>
+<pre class="code pulse"><code>let age = 14
+output(age)</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2014%0Aoutput%28age%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>14</code></pre>
+<p><code>let</code> says "make a new box". <code>age</code> is the label. <code>=</code> says "put this value in the box".</p>
+<p>You can put a new value in the box later:</p>
+<pre class="code pulse"><code>let age = 14
+age = 15
+output(age)</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2014%0Aage%20%3D%2015%0Aoutput%28age%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>15</code></pre>
+<p>The box keeps its name. Only the value inside changes.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Variable</strong> — a named box that holds a value.</li>
+  <li><strong>Assign</strong> — put a value into a variable. The sign is <code>=</code>.</li>
+</ul>
+<h3 id="let-and-const"><code>let</code> and <code>const</code></h3>
+<p><code>let</code> makes a box that you can change.</p>
+<p><code>const</code> makes a box that you cannot change. It is short for "constant".</p>
+<pre class="code pulse"><code>const title = &quot;Pulse&quot;
+output(title)</code></pre>
+<p class="try"><a href="ide.html#code=const%20title%20%3D%20%22Pulse%22%0Aoutput%28title%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Pulse</code></pre>
+<p>If you try to change a <code>const</code> box, Pulse stops with an error when the program runs:</p>
+<pre class="code pulse-fail"><code>const title = &quot;Pulse&quot;
+title = &quot;Other&quot;</code></pre>
+<p class="try"><a href="ide.html#code=const%20title%20%3D%20%22Pulse%22%0Atitle%20%3D%20%22Other%22">Try this example in the IDE →</a></p>
+<p>The program stops with this message:</p>
+<pre class="code text"><code>Runtime error: cannot change constant &#x27;title&#x27;.</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Constant</strong> — a value that cannot change.</li>
+</ul>
+<h3 id="a-box-must-be-made-first">A box must be made first</h3>
+<p>You must make a box before you use it. Pulse will not make a box by chance.</p>
+<pre class="code pulse-error"><code>age = 14
+output(age)</code></pre>
+<p>Pulse answers with a clear message:</p>
+<pre class="code text"><code>Pulse error: Cannot assign to undeclared variable &#x27;age&#x27;. Declare it first with let or const.</code></pre>
+<h3 id="names-for-the-same-box">Names for the same box</h3>
+<p>You can put the value of one box into another box:</p>
+<pre class="code pulse"><code>let first = 10
+let second = first
+first = 99
+output(first, second)</code></pre>
+<p class="try"><a href="ide.html#code=let%20first%20%3D%2010%0Alet%20second%20%3D%20first%0Afirst%20%3D%2099%0Aoutput%28first%2C%20second%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>99 10</code></pre>
+<p>The second box got a copy of the value. Changing the first box does not change the second box.</p>
+<p>For lists and dictionaries this is not true: two names can point to the same collection (see Chapter 17).</p>
+<h3 id="shorter-ways-to-change-a-number">Shorter ways to change a number</h3>
+<p><code>+=</code> means "add and keep". There is a short form for every common operation:</p>
+<table>
+<thead>
+<tr>
+<th>Write</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x += 5</code></td>
+<td><code>x = x + 5</code></td>
+</tr>
+<tr>
+<td><code>x -= 5</code></td>
+<td><code>x = x - 5</code></td>
+</tr>
+<tr>
+<td><code>x *= 5</code></td>
+<td><code>x = x * 5</code></td>
+</tr>
+<tr>
+<td><code>x /= 5</code></td>
+<td><code>x = x / 5</code></td>
+</tr>
+<tr>
+<td><code>x //= 5</code></td>
+<td><code>x = x // 5</code></td>
+</tr>
+<tr>
+<td><code>x %= 5</code></td>
+<td><code>x = x % 5</code></td>
+</tr>
+<tr>
+<td><code>x **= 2</code></td>
+<td><code>x = x ** 2</code></td>
+</tr>
+<tr>
+<td><code>x &amp;= 1</code></td>
+<td><code>x = x &amp; 1</code></td>
+</tr>
+<tr>
+<td><code>x |= 1</code></td>
+<td><code>x = x | 1</code></td>
+</tr>
+<tr>
+<td><code>x ^= 1</code></td>
+<td><code>x = x ^ 1</code></td>
+</tr>
+</tbody>
+</table>
+<pre class="code pulse"><code>let total = 10
+total += 5
+output(total)
+total -= 3
+output(total)
+total *= 2
+output(total)
+total //= 4
+output(total)
+total **= 2
+output(total)</code></pre>
+<p class="try"><a href="ide.html#code=let%20total%20%3D%2010%0Atotal%20%2B%3D%205%0Aoutput%28total%29%0Atotal%20-%3D%203%0Aoutput%28total%29%0Atotal%20%2A%3D%202%0Aoutput%28total%29%0Atotal%20%2F%2F%3D%204%0Aoutput%28total%29%0Atotal%20%2A%2A%3D%202%0Aoutput%28total%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>15
+12
+24
+6
+36</code></pre>
+<h3 id="two-boxes-at-once">Two boxes at once</h3>
+<p>You can fill two boxes in one line:</p>
+<pre class="code pulse"><code>let a, b = (1, 2)
+output(a, b)</code></pre>
+<p class="try"><a href="ide.html#code=let%20a%2C%20b%20%3D%20%281%2C%202%29%0Aoutput%28a%2C%20b%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>1 2</code></pre>
+<p>One value is copied into both boxes:</p>
+<pre class="code pulse"><code>let x, y = 7
+output(x, y)</code></pre>
+<p class="try"><a href="ide.html#code=let%20x%2C%20y%20%3D%207%0Aoutput%28x%2C%20y%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>7 7</code></pre>
+<p>With <code>let</code>, write the two values as a tuple in brackets. Without brackets, Pulse gives an error:</p>
+<pre class="code pulse-error"><code>let a, b = 1, 2</code></pre>
+<pre class="code text"><code>Pulse error: Expected an expression at line 1, column 13; found &#x27;,&#x27;.</code></pre>
+<p>Without <code>let</code>, two values are allowed, and the names are created if they are new:</p>
+<pre class="code pulse"><code>a, b = 1, 2
+output(a, b)</code></pre>
+<p class="try"><a href="ide.html#code=a%2C%20b%20%3D%201%2C%202%0Aoutput%28a%2C%20b%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>1 2</code></pre>
+<p>This form also swaps two values:</p>
+<pre class="code pulse"><code>let first = 1
+let second = 2
+first, second = second, first
+output(first, second)</code></pre>
+<p class="try"><a href="ide.html#code=let%20first%20%3D%201%0Alet%20second%20%3D%202%0Afirst%2C%20second%20%3D%20second%2C%20first%0Aoutput%28first%2C%20second%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>2 1</code></pre>
+<h2 id="chapter-9-types-you-can-write">Chapter 9. Types you can write</h2>
+<p>Pulse usually works out the type for you. You can also write the type yourself:</p>
+<pre class="code pulse"><code>let:integer count = 3
+let:string name = &quot;Ada&quot;
+let:float price = 1.5
+let:bool ready = true
+output(count, name, price, ready)</code></pre>
+<p class="try"><a href="ide.html#code=let%3Ainteger%20count%20%3D%203%0Alet%3Astring%20name%20%3D%20%22Ada%22%0Alet%3Afloat%20price%20%3D%201.5%0Alet%3Abool%20ready%20%3D%20true%0Aoutput%28count%2C%20name%2C%20price%2C%20ready%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>3 Ada 1.5 true</code></pre>
+<p>The type comes after the colon <code>:</code>.</p>
+<p>Here are all the simple types:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>integer</code></td>
+<td>A whole number. It can grow very large.</td>
+</tr>
+<tr>
+<td><code>int1</code>, <code>int2</code>, <code>int4</code>, <code>int8</code>, <code>int16</code>, <code>int32</code>, <code>int64</code></td>
+<td>Whole numbers with a fixed size. The number is a count of <strong>bytes</strong>. <code>int1</code> is 1 byte (8 bits). <code>int4</code> is 4 bytes (32 bits).</td>
+</tr>
+<tr>
+<td><code>float</code></td>
+<td>A number with a decimal point, such as <code>1.5</code>.</td>
+</tr>
+<tr>
+<td><code>bool</code></td>
+<td><code>true</code> or <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td>Text.</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>No value at all.</td>
+</tr>
+<tr>
+<td><code>list</code></td>
+<td>An ordered group of values.</td>
+</tr>
+<tr>
+<td><code>tuple</code></td>
+<td>A fixed group of values.</td>
+</tr>
+<tr>
+<td><code>dict</code></td>
+<td>A group of key–value pairs.</td>
+</tr>
+<tr>
+<td><code>mem</code></td>
+<td>An address in memory.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Integer</strong> — a whole number, with no decimal point.</li>
+  <li><strong>Byte</strong> — a small unit of computer memory.</li>
+  <li><strong>Bit</strong> — the smallest unit: one yes/no.</li>
+  <li><strong>Float</strong> — a number with a decimal point.</li>
+</ul>
+<h3 id="a-fixed-size-number-has-a-limit">A fixed-size number has a limit</h3>
+<p><code>integer</code> grows as much as memory allows:</p>
+<pre class="code pulse"><code>let big = 2 ** 100
+output(big)</code></pre>
+<p class="try"><a href="ide.html#code=let%20big%20%3D%202%20%2A%2A%20100%0Aoutput%28big%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>1267650600228229401496703205376</code></pre>
+<p><code>int1</code> holds only 8 bits, so it stops at 127. This program builds, but it stops when it runs, because 200 does not fit:</p>
+<pre class="code pulse-fail"><code>let:int1 small = 200
+output(small)</code></pre>
+<p class="try"><a href="ide.html#code=let%3Aint1%20small%20%3D%20200%0Aoutput%28small%29">Try this example in the IDE →</a></p>
+<pre class="code text"><code>Runtime error: value does not fit int1.</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Overflow</strong> — a number too big for its box.</li>
+</ul>
+<h3 id="optional-values">Optional values</h3>
+<p>Put a <code>?</code> after a type when the box may be empty (hold <code>none</code>):</p>
+<pre class="code pulse"><code>let:string? nickname = none
+output(nickname)</code></pre>
+<p class="try"><a href="ide.html#code=let%3Astring%3F%20nickname%20%3D%20none%0Aoutput%28nickname%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>none</code></pre>
+<h3 id="groups-with-a-type-inside">Groups with a type inside</h3>
+<p>A list can say what it holds:</p>
+<pre class="code pulse"><code>let:list(int4) marks = [10, 20]
+output(marks.join(&quot;,&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=let%3Alist%28int4%29%20marks%20%3D%20%5B10%2C%2020%5D%0Aoutput%28marks.join%28%22%2C%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10,20</code></pre>
+<p>A dictionary can say what its keys and values are:</p>
+<pre class="code pulse"><code>let:dict(string, int4) scores = {&quot;Ada&quot;: 10}
+output(scores[&quot;Ada&quot;])</code></pre>
+<p class="try"><a href="ide.html#code=let%3Adict%28string%2C%20int4%29%20scores%20%3D%20%7B%22Ada%22%3A%2010%7D%0Aoutput%28scores%5B%22Ada%22%5D%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Key</strong> — the name you use to find a value in a dictionary.</li>
+  <li><strong>Collection</strong> — a value that holds many values (a list, tuple, dictionary or</li>
+</ul>
+<p>set).</p>
+<h2 id="chapter-10-numbers-and-arithmetic">Chapter 10. Numbers and arithmetic</h2>
+<p>Pulse uses signs you already know, plus a few more.</p>
+<table>
+<thead>
+<tr>
+<th>Sign</th>
+<th>Meaning</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+</code></td>
+<td>add</td>
+<td><code>2 + 3</code></td>
+<td><code>5</code></td>
+</tr>
+<tr>
+<td><code>-</code></td>
+<td>subtract</td>
+<td><code>7 - 4</code></td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td>multiply</td>
+<td><code>6 * 7</code></td>
+<td><code>42</code></td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td>divide (true division)</td>
+<td><code>10 / 4</code></td>
+<td><code>2.5</code></td>
+</tr>
+<tr>
+<td><code>//</code></td>
+<td>divide and round down</td>
+<td><code>7 // 2</code></td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>%</code></td>
+<td>remainder</td>
+<td><code>7 % 3</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>**</code></td>
+<td>power</td>
+<td><code>2 ** 10</code></td>
+<td><code>1024</code></td>
+</tr>
+</tbody>
+</table>
+<p>Here is a program that shows each one:</p>
+<pre class="code pulse"><code>output(2 + 3)
+output(7 - 4)
+output(6 * 7)
+output(10 / 4)
+output(7 // 2)
+output(7 % 3)
+output(2 ** 10)</code></pre>
+<p class="try"><a href="ide.html#code=output%282%20%2B%203%29%0Aoutput%287%20-%204%29%0Aoutput%286%20%2A%207%29%0Aoutput%2810%20%2F%204%29%0Aoutput%287%20%2F%2F%202%29%0Aoutput%287%20%25%203%29%0Aoutput%282%20%2A%2A%2010%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>5
+3
+42
+2.5
+3
+1
+1024</code></pre>
+<p><code>//</code> rounds <strong>down</strong>, not towards zero:</p>
+<pre class="code pulse"><code>output(-7 // 2)
+output(-7 % 3)</code></pre>
+<p class="try"><a href="ide.html#code=output%28-7%20%2F%2F%202%29%0Aoutput%28-7%20%25%203%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>-4
+2</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Remainder</strong> — what is left after a division. <code>7 % 3</code> is 1, because 7 is</li>
+</ul>
+<p>3 + 3 + 1.</p>
+<ul>
+  <li><strong>Rounding down</strong> — moving a number to the nearest smaller whole number.</li>
+</ul>
+<h3 id="two-signs-together">Two signs together</h3>
+<p><code>**</code> is read from the right:</p>
+<pre class="code pulse"><code>output(2 ** 3 ** 2)</code></pre>
+<p class="try"><a href="ide.html#code=output%282%20%2A%2A%203%20%2A%2A%202%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>512</code></pre>
+<p><code>2 ** 3 ** 2</code> means <code>2 ** (3 ** 2)</code>, and <code>3 ** 2</code> is 9.</p>
+<p>You can use brackets to be sure of the order:</p>
+<pre class="code pulse"><code>output((2 + 3) * 4)
+output(2 + 3 * 4)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%282%20%2B%203%29%20%2A%204%29%0Aoutput%282%20%2B%203%20%2A%204%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>20
+14</code></pre>
+<p>Multiplication happens before addition. Brackets happen first.</p>
+<h3 id="one-sign-is-reserved">One sign is reserved</h3>
+<p><code>@</code> is saved for a future matrix type. It gives an error today:</p>
+<pre class="code pulse-error"><code>let result = 1 @ 2</code></pre>
+<pre class="code text"><code>Pulse error: The &#x27;@&#x27; matrix operator needs dedicated matrix types and is not implemented yet.</code></pre>
+<h3 id="numbers-and-text-together">Numbers and text together</h3>
+<p>A number and text are different types. Do not add them:</p>
+<pre class="code pulse-fail"><code>output(&quot;a&quot; + 1)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22a%22%20%2B%201%29">Try this example in the IDE →</a></p>
+<p>The build succeeds, but the program stops when it runs:</p>
+<pre class="code text"><code>Runtime error: operator + requires a number.</code></pre>
+<p>To join a number to text, convert it first (Chapter 14), or use an f-string (Chapter 12).</p>
+<h3 id="very-big-and-very-small-numbers">Very big and very small numbers</h3>
+<p><code>float</code> numbers print with up to 15 digits:</p>
+<pre class="code pulse"><code>output(1.0 / 3.0)
+output(0.1 + 0.2)
+output(100.0)</code></pre>
+<p class="try"><a href="ide.html#code=output%281.0%20%2F%203.0%29%0Aoutput%280.1%20%2B%200.2%29%0Aoutput%28100.0%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>0.333333333333333
+0.3
+100</code></pre>
+<p>A whole float prints without a decimal point. <code>0.3</code> is the rounded form of <code>0.30000000000000004</code>. Small rounding differences are normal in every language.</p>
+<h2 id="chapter-11-yes-and-no-bool">Chapter 11. Yes and no: <code>bool</code></h2>
+<p>A <code>bool</code> is a value that is only <code>true</code> (yes) or <code>false</code> (no).</p>
+<pre class="code pulse"><code>let is_ready = true
+let is_finished = false
+output(is_ready, is_finished)</code></pre>
+<p class="try"><a href="ide.html#code=let%20is_ready%20%3D%20true%0Alet%20is_finished%20%3D%20false%0Aoutput%28is_ready%2C%20is_finished%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>true false</code></pre>
+<p>You can combine them:</p>
+<pre class="code pulse"><code>output(true and false)
+output(true or false)
+output(not true)</code></pre>
+<p class="try"><a href="ide.html#code=output%28true%20and%20false%29%0Aoutput%28true%20or%20false%29%0Aoutput%28not%20true%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>false
+true
+false</code></pre>
+<table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>and</code></td>
+<td>True only when both sides are true.</td>
+</tr>
+<tr>
+<td><code>or</code></td>
+<td>True when at least one side is true.</td>
+</tr>
+<tr>
+<td><code>not</code></td>
+<td>Flips the value.</td>
+</tr>
+</tbody>
+</table>
+<p><code>and</code> and <code>or</code> stop early:</p>
+<ul>
+  <li><code>false and X</code> is <code>false</code>. The computer does not look at <code>X</code>.</li>
+  <li><code>true or X</code> is <code>true</code>. The computer does not look at <code>X</code>.</li>
+</ul>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Short-circuit</strong> — stop checking as soon as the answer is known.</li>
+</ul>
+<h2 id="chapter-12-text-string">Chapter 12. Text: <code>string</code></h2>
+<p>Text is inside quotes. You may use double quotes <code>"</code> or single quotes <code>'</code>.</p>
+<pre class="code pulse"><code>let name = &quot;Ada&quot;
+let city = &#x27;London&#x27;
+output(name, city)</code></pre>
+<p class="try"><a href="ide.html#code=let%20name%20%3D%20%22Ada%22%0Alet%20city%20%3D%20%27London%27%0Aoutput%28name%2C%20city%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Ada London</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>String</strong> — another word for text.</li>
+</ul>
+<h3 id="special-letters">Special letters</h3>
+<p>Inside a string, a backslash <code>\</code> starts a special code:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>n</code></td>
+<td>Go to a new line.</td>
+</tr>
+<tr>
+<td><code>t</code></td>
+<td>Tab.</td>
+</tr>
+<tr>
+<td><code>\</code></td>
+<td>One backslash.</td>
+</tr>
+<tr>
+<td><code>"</code></td>
+<td>A double quote inside double quotes.</td>
+</tr>
+<tr>
+<td><code>'</code></td>
+<td>A single quote inside single quotes.</td>
+</tr>
+</tbody>
+</table>
+<pre class="code pulse"><code>output(&quot;one\ntwo&quot;)
+output(&quot;name:\tAda&quot;)
+output(&quot;a\\b&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22one%5Cntwo%22%29%0Aoutput%28%22name%3A%5CtAda%22%29%0Aoutput%28%22a%5C%5Cb%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>one
+two
+name:	Ada
+a\b</code></pre>
+<h3 id="joining-text">Joining text</h3>
+<p>Use <code>+</code> to join two pieces of text:</p>
+<pre class="code pulse"><code>let first = &quot;Ada&quot;
+let last = &quot;Lovelace&quot;
+output(first + &quot; &quot; + last)</code></pre>
+<p class="try"><a href="ide.html#code=let%20first%20%3D%20%22Ada%22%0Alet%20last%20%3D%20%22Lovelace%22%0Aoutput%28first%20%2B%20%22%20%22%20%2B%20last%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Ada Lovelace</code></pre>
+<h3 id="f-strings">F-strings</h3>
+<p>An <strong>f-string</strong> is text with a value inside it. Write <code>f</code> before the quote and put the value in braces <code>{ }</code>.</p>
+<pre class="code pulse"><code>let name = &quot;Leo&quot;
+let age = 14
+output(f&quot;Hello {name}&quot;)
+output(f&quot;Next year you are {age + 1}&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=let%20name%20%3D%20%22Leo%22%0Alet%20age%20%3D%2014%0Aoutput%28f%22Hello%20%7Bname%7D%22%29%0Aoutput%28f%22Next%20year%20you%20are%20%7Bage%20%2B%201%7D%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Hello Leo
+Next year you are 15</code></pre>
+<p>To print real braces, write two of them:</p>
+<pre class="code pulse"><code>output(f&quot;{{braces}} and {2 + 3}&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%28f%22%7B%7Bbraces%7D%7D%20and%20%7B2%20%2B%203%7D%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>{braces} and 5</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>F-string</strong> — text that contains values inside braces.</li>
+</ul>
+<h3 id="length">Length</h3>
+<p><code>.length()</code> tells you how many characters are in the text:</p>
+<pre class="code pulse"><code>output(&quot;hello&quot;.length())
+output(&quot;&quot;.length())</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22hello%22.length%28%29%29%0Aoutput%28%22%22.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>5
+0</code></pre>
+<h3 id="more-text-tools">More text tools</h3>
+<p>Text has many built-in tools, called <strong>methods</strong>. A method is a tool that belongs to a value. You write a dot, the method name and brackets.</p>
+<pre class="code pulse"><code>output(&quot;pulse&quot;.upper())
+output(&quot;PULSE&quot;.lower())
+output(&quot;  hi  &quot;.trim())
+output(&quot;pulse&quot;.reverse())
+output(&quot;ab&quot;.repeat(3))
+output(&quot;hello world&quot;.capitalize())</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22pulse%22.upper%28%29%29%0Aoutput%28%22PULSE%22.lower%28%29%29%0Aoutput%28%22%20%20hi%20%20%22.trim%28%29%29%0Aoutput%28%22pulse%22.reverse%28%29%29%0Aoutput%28%22ab%22.repeat%283%29%29%0Aoutput%28%22hello%20world%22.capitalize%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>PULSE
+pulse
+hi
+eslup
+ababab
+Hello world</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Method</strong> — a tool that belongs to a value. Write <code>value.method()</code>.</li>
+</ul>
+<p>Here are more text methods. All of them are checked and work:</p>
+<pre class="code pulse"><code>output(&quot;a,b,c&quot;.split(&quot;,&quot;).length())
+output(&quot;a,b,c&quot;.split(&quot;,&quot;)[1])
+output(&quot;abc&quot;.replace(&quot;b&quot;, &quot;X&quot;))
+output(&quot;pulse&quot;.starts_with(&quot;pu&quot;), &quot;pulse&quot;.ends_with(&quot;se&quot;))
+output(&quot;pulse&quot;.find(&quot;l&quot;), &quot;pulse&quot;.find(&quot;z&quot;))
+output(&quot;banana&quot;.count(&quot;a&quot;), &quot;banana&quot;.find_last(&quot;a&quot;))
+output(&quot; one   two &quot;.words().length())</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22a%2Cb%2Cc%22.split%28%22%2C%22%29.length%28%29%29%0Aoutput%28%22a%2Cb%2Cc%22.split%28%22%2C%22%29%5B1%5D%29%0Aoutput%28%22abc%22.replace%28%22b%22%2C%20%22X%22%29%29%0Aoutput%28%22pulse%22.starts_with%28%22pu%22%29%2C%20%22pulse%22.ends_with%28%22se%22%29%29%0Aoutput%28%22pulse%22.find%28%22l%22%29%2C%20%22pulse%22.find%28%22z%22%29%29%0Aoutput%28%22banana%22.count%28%22a%22%29%2C%20%22banana%22.find_last%28%22a%22%29%29%0Aoutput%28%22%20one%20%20%20two%20%22.words%28%29.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>3
+b
+aXc
+true true
+2 -1
+3 5
+2</code></pre>
+<p><code>find</code> returns <code>-1</code> when the text is not there.</p>
+<h3 id="pad-check-and-change">Pad, check and change</h3>
+<pre class="code pulse"><code>output(&quot;7&quot;.pad_left(3, &quot;0&quot;))
+output(&quot;7&quot;.pad_right(3, &quot;.&quot;))
+output(&quot;12345&quot;.is_digit(), &quot;abc&quot;.is_alpha())
+output(&quot;a1&quot;.is_alnum(), &quot;  &quot;.is_space())
+output(&quot;&quot;.is_empty())
+output(&quot;42&quot;.to_integer(), &quot;2.5&quot;.to_float())
+output(&quot;Hello&quot;.code())</code></pre>
+<p class="try"><a href="ide.html#code=output%28%227%22.pad_left%283%2C%20%220%22%29%29%0Aoutput%28%227%22.pad_right%283%2C%20%22.%22%29%29%0Aoutput%28%2212345%22.is_digit%28%29%2C%20%22abc%22.is_alpha%28%29%29%0Aoutput%28%22a1%22.is_alnum%28%29%2C%20%22%20%20%22.is_space%28%29%29%0Aoutput%28%22%22.is_empty%28%29%29%0Aoutput%28%2242%22.to_integer%28%29%2C%20%222.5%22.to_float%28%29%29%0Aoutput%28%22Hello%22.code%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>007
+7..
+true true
+true true
+true
+42 2.5
+72</code></pre>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>to_integer()</code></td>
+<td>The number inside the text.</td>
+</tr>
+<tr>
+<td><code>to_float()</code></td>
+<td>The decimal number inside the text.</td>
+</tr>
+<tr>
+<td><code>to_string()</code></td>
+<td>The text form of a value.</td>
+</tr>
+<tr>
+<td><code>code()</code></td>
+<td>The number code of one character.</td>
+</tr>
+<tr>
+<td><code>is_digit()</code></td>
+<td>True when every character is 0–9.</td>
+</tr>
+<tr>
+<td><code>is_alpha()</code></td>
+<td>True when every character is a letter.</td>
+</tr>
+<tr>
+<td><code>is_alnum()</code></td>
+<td>True when every character is a letter or a digit.</td>
+</tr>
+<tr>
+<td><code>is_space()</code></td>
+<td>True when every character is a space.</td>
+</tr>
+<tr>
+<td><code>is_empty()</code></td>
+<td>True when there is no text.</td>
+</tr>
+<tr>
+<td><code>pad_left(n, c)</code></td>
+<td>Pads on the left until the length is <code>n</code>.</td>
+</tr>
+<tr>
+<td><code>pad_right(n, c)</code></td>
+<td>Pads on the right until the length is <code>n</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="one-character-and-slices">One character, and slices</h3>
+<p>Square brackets pick one character. Counting starts at <strong>0</strong>.</p>
+<pre class="code pulse"><code>let word = &quot;Hello&quot;
+output(word[0], word[1], word[4])
+output(word[-1])</code></pre>
+<p class="try"><a href="ide.html#code=let%20word%20%3D%20%22Hello%22%0Aoutput%28word%5B0%5D%2C%20word%5B1%5D%2C%20word%5B4%5D%29%0Aoutput%28word%5B-1%5D%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>H e o
+o</code></pre>
+<p><code>-1</code> means the last character, <code>-2</code> the one before it, and so on.</p>
+<p>A <strong>slice</strong> takes a part of the text. Write <code>start:stop</code>. The <code>stop</code> position is not included.</p>
+<pre class="code pulse"><code>let word = &quot;Hello&quot;
+output(word[1:3])
+output(word[:2])
+output(word[3:])
+output(word[::-1])</code></pre>
+<p class="try"><a href="ide.html#code=let%20word%20%3D%20%22Hello%22%0Aoutput%28word%5B1%3A3%5D%29%0Aoutput%28word%5B%3A2%5D%29%0Aoutput%28word%5B3%3A%5D%29%0Aoutput%28word%5B%3A%3A-1%5D%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>el
+He
+lo
+olleH</code></pre>
+<p><code>[::-1]</code> means "all of it, walking backwards".</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Index</strong> — the position of an item. The first position is 0.</li>
+  <li><strong>Slice</strong> — a part of a list or a text.</li>
+</ul>
+<h2 id="chapter-13-none-no-value">Chapter 13. <code>none</code>: no value</h2>
+<p><code>none</code> means "nothing here".</p>
+<pre class="code pulse"><code>let result = none
+output(result)</code></pre>
+<p class="try"><a href="ide.html#code=let%20result%20%3D%20none%0Aoutput%28result%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>none</code></pre>
+<p>Use <code>none</code> when a function has nothing to give back, or when a box is not filled yet.</p>
+<h2 id="chapter-14-changing-a-value-s-type">Chapter 14. Changing a value's type</h2>
+<p>Use <code>.convert("type")</code> to change a value from one type to another.</p>
+<pre class="code pulse"><code>output(123.convert(&quot;string&quot;))
+output(&quot;456&quot;.convert(&quot;integer&quot;))
+output(&quot;2.5&quot;.convert(&quot;float&quot;))
+output(7.convert(&quot;float&quot;))
+output(&quot;true&quot;.convert(&quot;bool&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=output%28123.convert%28%22string%22%29%29%0Aoutput%28%22456%22.convert%28%22integer%22%29%29%0Aoutput%28%222.5%22.convert%28%22float%22%29%29%0Aoutput%287.convert%28%22float%22%29%29%0Aoutput%28%22true%22.convert%28%22bool%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>123
+456
+2.5
+7
+true</code></pre>
+<p>You can also use the shorter forms <code>to_integer()</code>, <code>to_float()</code> and <code>to_string()</code>.</p>
+<h2 id="chapter-15-showing-things-output">Chapter 15. Showing things: <code>output</code></h2>
+<p><code>output(...)</code> prints values on the screen.</p>
+<ul>
+  <li>With no values, it prints an empty line.</li>
+  <li>With one value, it prints that value.</li>
+  <li>With many values, it prints them on one line, with one space between them.</li>
+  <li>Every call ends with a new line.</li>
+</ul>
+<pre class="code pulse"><code>output(&quot;a&quot;, 1, true)
+output()
+output(&quot;end&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%22a%22%2C%201%2C%20true%29%0Aoutput%28%29%0Aoutput%28%22end%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>a 1 true
+
+end</code></pre>
+<h3 id="a-warning-about-collections">A warning about collections</h3>
+<p>When you print a list, a tuple, a dictionary or a set directly, Pulse shows a short title, not the items:</p>
+<pre class="code pulse"><code>output([1, 2, 3])
+output((&quot;x&quot;, &quot;y&quot;))
+output({&quot;a&quot;: 1})
+output(set{1, 2})</code></pre>
+<p class="try"><a href="ide.html#code=output%28%5B1%2C%202%2C%203%5D%29%0Aoutput%28%28%22x%22%2C%20%22y%22%29%29%0Aoutput%28%7B%22a%22%3A%201%7D%29%0Aoutput%28set%7B1%2C%202%7D%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>[collection: list, length=3]
+[collection: tuple, length=2]
+[collection: dict, length=1]
+[collection: set, length=2]</code></pre>
+<p>To print the items, join them into text first:</p>
+<pre class="code pulse"><code>output([1, 2, 3].join(&quot;,&quot;))
+output({&quot;a&quot;: 1}.keys().join(&quot;,&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=output%28%5B1%2C%202%2C%203%5D.join%28%22%2C%22%29%29%0Aoutput%28%7B%22a%22%3A%201%7D.keys%28%29.join%28%22%2C%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>1,2,3
+a</code></pre>
+<p>This is the normal way to show a collection in Pulse.</p>
+<h2 id="chapter-16-reading-from-the-user-input">Chapter 16. Reading from the user: <code>input</code></h2>
+<p><code>input()</code> reads one line that the user types.</p>
+<pre class="code text"><code>let name = input(&quot;Your name? &quot;)
+output(&quot;Hello &quot; + name)</code></pre>
+<p>The words inside <code>input(...)</code> are a <strong>prompt</strong>: a message that asks the user to type something. The text the user typed comes back as a string.</p>
+<p>There are typed forms:</p>
+<pre class="code text"><code>let age = input.integer(&quot;Your age? &quot;)
+let height = input.float(&quot;Your height? &quot;)
+let ready = input.boolean(&quot;Are you ready? &quot;)</code></pre>
+<p><code>input.boolean()</code> accepts <code>true</code>/<code>false</code>, <code>yes</code>/<code>no</code>, or <code>1</code>/<code>0</code>.</p>
+<p>If the user types letters where a number is needed, the program stops with a runtime error.</p>
+<p>These examples are marked as <code>text</code>, not <code>pulse</code>, because a program that waits for a person cannot run by itself.</p>
+<hr />
+<h1 id="part-3-collections">Part 3: Collections</h1>
+<h2 id="chapter-17-lists">Chapter 17. Lists</h2>
+<p>A <strong>list</strong> is an ordered group of values. Write it with square brackets and commas.</p>
+<pre class="code pulse"><code>let colours = [&quot;red&quot;, &quot;green&quot;, &quot;blue&quot;]
+output(colours.length())
+output(colours[0], colours[1], colours[2])
+output(colours[-1])</code></pre>
+<p class="try"><a href="ide.html#code=let%20colours%20%3D%20%5B%22red%22%2C%20%22green%22%2C%20%22blue%22%5D%0Aoutput%28colours.length%28%29%29%0Aoutput%28colours%5B0%5D%2C%20colours%5B1%5D%2C%20colours%5B2%5D%29%0Aoutput%28colours%5B-1%5D%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>3
+red green blue
+blue</code></pre>
+<p>Counting starts at 0. <code>-1</code> is the last item.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>List</strong> — an ordered group of values. You can add and remove items.</li>
+</ul>
+<h3 id="change-an-item">Change an item</h3>
+<pre class="code pulse"><code>let colours = [&quot;red&quot;, &quot;green&quot;]
+colours[0] = &quot;black&quot;
+output(colours.join(&quot;,&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=let%20colours%20%3D%20%5B%22red%22%2C%20%22green%22%5D%0Acolours%5B0%5D%20%3D%20%22black%22%0Aoutput%28colours.join%28%22%2C%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>black,green</code></pre>
+<h3 id="add-and-remove">Add and remove</h3>
+<pre class="code pulse"><code>let items = [10]
+items.append(20)
+output(items.join(&quot;,&quot;))
+items.insert(0, 5)
+output(items.join(&quot;,&quot;))
+items.extend([30, 40])
+output(items.join(&quot;,&quot;))
+output(items.pop(), items.length())
+items.remove(20)
+output(items.join(&quot;,&quot;))
+items.clear()
+output(items.is_empty(), items.length())</code></pre>
+<p class="try"><a href="ide.html#code=let%20items%20%3D%20%5B10%5D%0Aitems.append%2820%29%0Aoutput%28items.join%28%22%2C%22%29%29%0Aitems.insert%280%2C%205%29%0Aoutput%28items.join%28%22%2C%22%29%29%0Aitems.extend%28%5B30%2C%2040%5D%29%0Aoutput%28items.join%28%22%2C%22%29%29%0Aoutput%28items.pop%28%29%2C%20items.length%28%29%29%0Aitems.remove%2820%29%0Aoutput%28items.join%28%22%2C%22%29%29%0Aitems.clear%28%29%0Aoutput%28items.is_empty%28%29%2C%20items.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10,20
+5,10,20
+5,10,20,30,40
+40 4
+5,10,30
+true 0</code></pre>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>append(value)</code></td>
+<td>Adds one value at the end.</td>
+</tr>
+<tr>
+<td><code>insert(index, value)</code></td>
+<td>Puts a value at a position.</td>
+</tr>
+<tr>
+<td><code>extend(other)</code></td>
+<td>Adds every item of another list.</td>
+</tr>
+<tr>
+<td><code>remove(value)</code></td>
+<td>Removes the first item equal to the value.</td>
+</tr>
+<tr>
+<td><code>pop()</code></td>
+<td>Removes and returns the last item.</td>
+</tr>
+<tr>
+<td><code>pop(index)</code></td>
+<td>Removes and returns the item at that position.</td>
+</tr>
+<tr>
+<td><code>clear()</code></td>
+<td>Removes every item.</td>
+</tr>
+<tr>
+<td><code>copy()</code></td>
+<td>Gives a new list with the same items.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="look-inside">Look inside</h3>
+<pre class="code pulse"><code>let items = [10, 20, 30, 10]
+output(items.find(20), items.find(99))
+output(items.count(10))
+output(items.first(), items.last())
+output(items.is_empty())
+output(items.sum(), items.min(), items.max())</code></pre>
+<p class="try"><a href="ide.html#code=let%20items%20%3D%20%5B10%2C%2020%2C%2030%2C%2010%5D%0Aoutput%28items.find%2820%29%2C%20items.find%2899%29%29%0Aoutput%28items.count%2810%29%29%0Aoutput%28items.first%28%29%2C%20items.last%28%29%29%0Aoutput%28items.is_empty%28%29%29%0Aoutput%28items.sum%28%29%2C%20items.min%28%29%2C%20items.max%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>1 -1
+2
+10 10
+false
+70 10 30</code></pre>
+<p><code>find</code> gives the position, or <code>-1</code> when the value is not in the list.</p>
+<h3 id="sort-and-reorder">Sort and reorder</h3>
+<pre class="code pulse"><code>let items = [3, 1, 2]
+items.sort()
+output(items.join(&quot;,&quot;))
+items.reverse()
+output(items.join(&quot;,&quot;))
+output(items.sorted().join(&quot;,&quot;))
+output(items.reversed().join(&quot;,&quot;))
+output([3, 1, 3].unique().join(&quot;,&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=let%20items%20%3D%20%5B3%2C%201%2C%202%5D%0Aitems.sort%28%29%0Aoutput%28items.join%28%22%2C%22%29%29%0Aitems.reverse%28%29%0Aoutput%28items.join%28%22%2C%22%29%29%0Aoutput%28items.sorted%28%29.join%28%22%2C%22%29%29%0Aoutput%28items.reversed%28%29.join%28%22%2C%22%29%29%0Aoutput%28%5B3%2C%201%2C%203%5D.unique%28%29.join%28%22%2C%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>1,2,3
+3,2,1
+1,2,3
+1,2,3
+3,1</code></pre>
+<ul>
+  <li><code>sort()</code> and <code>reverse()</code> change the list itself.</li>
+  <li><code>sorted()</code>, <code>reversed()</code> and <code>unique()</code> give back a <strong>new</strong> list and leave</li>
+</ul>
+<p>the old one alone.</p>
+<h3 id="the-copy-trap">The copy trap</h3>
+<p><code>let copy = items</code> copies only the name, not the list. Both names then point to one list.</p>
+<pre class="code pulse"><code>let first = [1, 2]
+let second = first
+second.append(3)
+output(first.length(), second.length())</code></pre>
+<p class="try"><a href="ide.html#code=let%20first%20%3D%20%5B1%2C%202%5D%0Alet%20second%20%3D%20first%0Asecond.append%283%29%0Aoutput%28first.length%28%29%2C%20second.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>3 3</code></pre>
+<p>Use <code>.copy()</code> when you want a real second list:</p>
+<pre class="code pulse"><code>let first = [1, 2]
+let second = first.copy()
+second.append(3)
+output(first.length(), second.length())</code></pre>
+<p class="try"><a href="ide.html#code=let%20first%20%3D%20%5B1%2C%202%5D%0Alet%20second%20%3D%20first.copy%28%29%0Asecond.append%283%29%0Aoutput%28first.length%28%29%2C%20second.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>2 3</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Reference</strong> — a name that points to a collection. Two references can point</li>
+</ul>
+<p>to one collection.</p>
+<h2 id="chapter-18-tuples">Chapter 18. Tuples</h2>
+<p>A <strong>tuple</strong> is like a list, but it never changes. Write it with round brackets.</p>
+<pre class="code pulse"><code>let point = (4, 9)
+output(point[0], point[1])
+output(point.length())</code></pre>
+<p class="try"><a href="ide.html#code=let%20point%20%3D%20%284%2C%209%29%0Aoutput%28point%5B0%5D%2C%20point%5B1%5D%29%0Aoutput%28point.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>4 9
+2</code></pre>
+<p>A function often gives back several values as a tuple:</p>
+<pre class="code pulse"><code>func position() {
+    return 12, 24
+}
+let left, top = position()
+output(left, top)</code></pre>
+<p class="try"><a href="ide.html#code=func%20position%28%29%20%7B%0A%20%20%20%20return%2012%2C%2024%0A%7D%0Alet%20left%2C%20top%20%3D%20position%28%29%0Aoutput%28left%2C%20top%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>12 24</code></pre>
+<p>You cannot change a tuple. The program stops when it runs:</p>
+<pre class="code pulse-fail"><code>let point = (4, 9)
+point[0] = 1</code></pre>
+<p class="try"><a href="ide.html#code=let%20point%20%3D%20%284%2C%209%29%0Apoint%5B0%5D%20%3D%201">Try this example in the IDE →</a></p>
+<pre class="code text"><code>Runtime error: tuples cannot be changed.</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Tuple</strong> — a fixed group of values that cannot change.</li>
+</ul>
+<h2 id="chapter-19-dictionaries">Chapter 19. Dictionaries</h2>
+<p>A <strong>dictionary</strong> holds pairs. Each pair has a <strong>key</strong> and a <strong>value</strong>. You use the key to find the value, like a name in a phone book.</p>
+<pre class="code pulse"><code>let scores = {&quot;Ada&quot;: 36, &quot;Leo&quot;: 14}
+output(scores[&quot;Ada&quot;])
+output(scores.length())</code></pre>
+<p class="try"><a href="ide.html#code=let%20scores%20%3D%20%7B%22Ada%22%3A%2036%2C%20%22Leo%22%3A%2014%7D%0Aoutput%28scores%5B%22Ada%22%5D%29%0Aoutput%28scores.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>36
+2</code></pre>
+<h3 id="add-and-change">Add and change</h3>
+<pre class="code pulse"><code>let scores = {&quot;Ada&quot;: 36}
+scores[&quot;Leo&quot;] = 14
+scores[&quot;Ada&quot;] = 37
+output(scores[&quot;Ada&quot;], scores[&quot;Leo&quot;], scores.length())</code></pre>
+<p class="try"><a href="ide.html#code=let%20scores%20%3D%20%7B%22Ada%22%3A%2036%7D%0Ascores%5B%22Leo%22%5D%20%3D%2014%0Ascores%5B%22Ada%22%5D%20%3D%2037%0Aoutput%28scores%5B%22Ada%22%5D%2C%20scores%5B%22Leo%22%5D%2C%20scores.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>37 14 2</code></pre>
+<p>A new key is added. An old key gets a new value.</p>
+<h3 id="ask-and-remove">Ask and remove</h3>
+<pre class="code pulse"><code>let scores = {&quot;Ada&quot;: 36}
+output(scores.has(&quot;Ada&quot;), scores.has(&quot;Bob&quot;))
+output(scores.get(&quot;Ada&quot;), scores.get(&quot;Bob&quot;, 0))
+output(scores.keys().join(&quot;,&quot;), scores.values().join(&quot;,&quot;))
+output(scores.items().length())
+scores.remove(&quot;Ada&quot;)
+output(scores.is_empty())</code></pre>
+<p class="try"><a href="ide.html#code=let%20scores%20%3D%20%7B%22Ada%22%3A%2036%7D%0Aoutput%28scores.has%28%22Ada%22%29%2C%20scores.has%28%22Bob%22%29%29%0Aoutput%28scores.get%28%22Ada%22%29%2C%20scores.get%28%22Bob%22%2C%200%29%29%0Aoutput%28scores.keys%28%29.join%28%22%2C%22%29%2C%20scores.values%28%29.join%28%22%2C%22%29%29%0Aoutput%28scores.items%28%29.length%28%29%29%0Ascores.remove%28%22Ada%22%29%0Aoutput%28scores.is_empty%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>true false
+36 0
+Ada 36
+1
+true</code></pre>
+<p><code>scores["Bob"]</code> on a missing key stops the program. Use <code>.get(key, default)</code> when the key may be missing.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>keys()</code></td>
+<td>A list of the keys.</td>
+</tr>
+<tr>
+<td><code>values()</code></td>
+<td>A list of the values.</td>
+</tr>
+<tr>
+<td><code>items()</code></td>
+<td>A list of <code>(key, value)</code> tuples.</td>
+</tr>
+<tr>
+<td><code>get(key)</code></td>
+<td>The value, or an error if the key is missing.</td>
+</tr>
+<tr>
+<td><code>get(key, default)</code></td>
+<td>The value, or <code>default</code>.</td>
+</tr>
+<tr>
+<td><code>has(key)</code></td>
+<td>True when the key is there.</td>
+</tr>
+<tr>
+<td><code>pop(key)</code></td>
+<td>Removes the key and returns its value.</td>
+</tr>
+<tr>
+<td><code>remove(key)</code></td>
+<td>Removes the key.</td>
+</tr>
+<tr>
+<td><code>update(other)</code></td>
+<td>Copies every pair of another dictionary into this one.</td>
+</tr>
+<tr>
+<td><code>clear()</code></td>
+<td>Removes every pair.</td>
+</tr>
+<tr>
+<td><code>copy()</code></td>
+<td>A new dictionary with the same pairs.</td>
+</tr>
+<tr>
+<td><code>is_empty()</code></td>
+<td>True when there are no pairs.</td>
+</tr>
+<tr>
+<td><code>to_list()</code></td>
+<td>A list of <code>(key, value)</code> tuples.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="looping-over-a-dictionary">Looping over a dictionary</h3>
+<p>A <code>loop</code> over a dictionary gives the <strong>keys</strong>:</p>
+<pre class="code pulse"><code>let ages = {&quot;Ada&quot;: 36, &quot;Leo&quot;: 14}
+loop name in ages {
+    output(f&quot;{name} is {ages[name]}&quot;)
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20ages%20%3D%20%7B%22Ada%22%3A%2036%2C%20%22Leo%22%3A%2014%7D%0Aloop%20name%20in%20ages%20%7B%0A%20%20%20%20output%28f%22%7Bname%7D%20is%20%7Bages%5Bname%5D%7D%22%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Ada is 36
+Leo is 14</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Dictionary</strong> — a group of key–value pairs.</li>
+</ul>
+<h2 id="chapter-20-sets">Chapter 20. Sets</h2>
+<p>A <strong>set</strong> is a group where every value appears only once. Write it with <code>set</code> and braces.</p>
+<pre class="code pulse"><code>let colours = set{&quot;red&quot;, &quot;green&quot;, &quot;red&quot;}
+output(colours.length())
+output(colours contains &quot;green&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=let%20colours%20%3D%20set%7B%22red%22%2C%20%22green%22%2C%20%22red%22%7D%0Aoutput%28colours.length%28%29%29%0Aoutput%28colours%20contains%20%22green%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>2
+true</code></pre>
+<p>The second <code>"red"</code> is ignored.</p>
+<pre class="code pulse"><code>let bag = set{1, 2, 3}
+bag.add(9)
+bag.remove(1)
+output(bag.to_list().sorted().join(&quot;,&quot;))
+output(set{1, 2, 3}.merge(set{3, 4}).to_list().sorted().join(&quot;,&quot;))
+output(set{1, 2, 3}.intersection(set{2, 3, 4}).to_list().sorted().join(&quot;,&quot;))
+output(set{1, 2, 3}.difference(set{3}).to_list().sorted().join(&quot;,&quot;))
+output(set{1, 2}.is_subset(set{1, 2, 3}))</code></pre>
+<p class="try"><a href="ide.html#code=let%20bag%20%3D%20set%7B1%2C%202%2C%203%7D%0Abag.add%289%29%0Abag.remove%281%29%0Aoutput%28bag.to_list%28%29.sorted%28%29.join%28%22%2C%22%29%29%0Aoutput%28set%7B1%2C%202%2C%203%7D.merge%28set%7B3%2C%204%7D%29.to_list%28%29.sorted%28%29.join%28%22%2C%22%29%29%0Aoutput%28set%7B1%2C%202%2C%203%7D.intersection%28set%7B2%2C%203%2C%204%7D%29.to_list%28%29.sorted%28%29.join%28%22%2C%22%29%29%0Aoutput%28set%7B1%2C%202%2C%203%7D.difference%28set%7B3%7D%29.to_list%28%29.sorted%28%29.join%28%22%2C%22%29%29%0Aoutput%28set%7B1%2C%202%7D.is_subset%28set%7B1%2C%202%2C%203%7D%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>2,3,9
+1,2,3,4
+2,3
+1,2
+true</code></pre>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add(value)</code></td>
+<td>Adds one value.</td>
+</tr>
+<tr>
+<td><code>remove(value)</code></td>
+<td>Removes one value.</td>
+</tr>
+<tr>
+<td><code>has(value)</code></td>
+<td>True when the value is in the set.</td>
+</tr>
+<tr>
+<td><code>merge(other)</code></td>
+<td>A set with the values of both.</td>
+</tr>
+<tr>
+<td><code>intersection(other)</code></td>
+<td>A set with the values in both.</td>
+</tr>
+<tr>
+<td><code>difference(other)</code></td>
+<td>A set with the values only in this one.</td>
+</tr>
+<tr>
+<td><code>is_subset(other)</code></td>
+<td>True when every value here is also in <code>other</code>.</td>
+</tr>
+<tr>
+<td><code>to_list()</code></td>
+<td>A list of the values.</td>
+</tr>
+<tr>
+<td><code>copy()</code></td>
+<td>A new set.</td>
+</tr>
+<tr>
+<td><code>clear()</code></td>
+<td>Removes every value.</td>
+</tr>
+<tr>
+<td><code>is_empty()</code></td>
+<td>True when there are no values.</td>
+</tr>
+</tbody>
+</table>
+<p>The union tool is named <code>merge</code>, because <code>union</code> is a reserved word.</p>
+<p>The order of a set is not promised. Sort <code>to_list()</code> when the order matters.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Set</strong> — a group with no repeated values.</li>
+</ul>
+<h2 id="chapter-21-membership-contains">Chapter 21. Membership: <code>contains</code></h2>
+<p><code>contains</code> asks "is this value inside that collection?".</p>
+<pre class="code pulse"><code>output([1, 2, 3] contains 2)
+output([1, 2, 3] contains 9)
+output(&quot;hello&quot; contains &quot;ell&quot;)
+output({&quot;a&quot;: 1} contains &quot;a&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%28%5B1%2C%202%2C%203%5D%20contains%202%29%0Aoutput%28%5B1%2C%202%2C%203%5D%20contains%209%29%0Aoutput%28%22hello%22%20contains%20%22ell%22%29%0Aoutput%28%7B%22a%22%3A%201%7D%20contains%20%22a%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>true
+false
+true
+true</code></pre>
+<p>Do not write <code>in</code> for this test. <code>in</code> belongs to loops only.</p>
+<h2 id="chapter-22-slices-and-steps">Chapter 22. Slices and steps</h2>
+<p>A slice takes part of a list, tuple or text. Write <code>start:stop:step</code>.</p>
+<pre class="code pulse"><code>let values = [10, 20, 30, 40, 50]
+output(values[1:4])
+output(values[:2].join(&quot;,&quot;))
+output(values[3:].join(&quot;,&quot;))
+output(values[::-1].join(&quot;,&quot;))
+output(values[::2].join(&quot;,&quot;))
+output(&quot;pulse&quot;[1:4])</code></pre>
+<p class="try"><a href="ide.html#code=let%20values%20%3D%20%5B10%2C%2020%2C%2030%2C%2040%2C%2050%5D%0Aoutput%28values%5B1%3A4%5D%29%0Aoutput%28values%5B%3A2%5D.join%28%22%2C%22%29%29%0Aoutput%28values%5B3%3A%5D.join%28%22%2C%22%29%29%0Aoutput%28values%5B%3A%3A-1%5D.join%28%22%2C%22%29%29%0Aoutput%28values%5B%3A%3A2%5D.join%28%22%2C%22%29%29%0Aoutput%28%22pulse%22%5B1%3A4%5D%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>[collection: list, length=3]
+10,20
+40,50
+50,40,30,20,10
+10,30,50
+uls</code></pre>
+<p>The first line is a list printed directly, so it shows the title form. Join it to see the values.</p>
+<p>Slicing a tuple gives a tuple. Slicing a text gives text.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Step</strong> — how far to move each time. A step of 2 takes every second item.</li>
+</ul>
+<h2 id="chapter-23-building-a-list-with-one-line">Chapter 23. Building a list with one line</h2>
+<p>A <strong>comprehension</strong> builds a new list from an old one. It uses <code>loop ... in</code> inside square brackets.</p>
+<pre class="code pulse"><code>let numbers = [1, 2, 3, 4, 5]
+let doubled = [loop n in numbers {n * 2}]
+output(doubled.join(&quot;,&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=let%20numbers%20%3D%20%5B1%2C%202%2C%203%2C%204%2C%205%5D%0Alet%20doubled%20%3D%20%5Bloop%20n%20in%20numbers%20%7Bn%20%2A%202%7D%5D%0Aoutput%28doubled.join%28%22%2C%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>2,4,6,8,10</code></pre>
+<p>Add <code>if</code> after the braces to keep only some items:</p>
+<pre class="code pulse"><code>let numbers = [1, 2, 3, 4, 5, 6]
+let even_squares = [loop n in numbers {n * n} if n % 2 == 0]
+output(even_squares.join(&quot;,&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=let%20numbers%20%3D%20%5B1%2C%202%2C%203%2C%204%2C%205%2C%206%5D%0Alet%20even_squares%20%3D%20%5Bloop%20n%20in%20numbers%20%7Bn%20%2A%20n%7D%20if%20n%20%25%202%20%3D%3D%200%5D%0Aoutput%28even_squares.join%28%22%2C%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>4,16,36</code></pre>
+<p>A comprehension has one loop, one expression and one optional filter. The Python form <code>[x for x in items]</code> is not Pulse and gives an error.</p>
+<pre class="code pulse-error"><code>let doubled = [n * 2 for n in [1, 2]]</code></pre>
+<hr />
+<h1 id="part-4-making-choices-and-repeating-work">Part 4: Making choices and repeating work</h1>
+<h2 id="chapter-24-doing-something-only-if">Chapter 24. Doing something only if…</h2>
+<p>An <code>if</code> block runs only when a condition is true.</p>
+<pre class="code pulse"><code>let age = 20
+if age &gt;= 18 {
+    output(&quot;adult&quot;)
+}
+output(&quot;done&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2020%0Aif%20age%20%3E%3D%2018%20%7B%0A%20%20%20%20output%28%22adult%22%29%0A%7D%0Aoutput%28%22done%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>adult
+done</code></pre>
+<p>If the condition is false, the block is skipped:</p>
+<pre class="code pulse"><code>let age = 10
+if age &gt;= 18 {
+    output(&quot;adult&quot;)
+}
+output(&quot;done&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2010%0Aif%20age%20%3E%3D%2018%20%7B%0A%20%20%20%20output%28%22adult%22%29%0A%7D%0Aoutput%28%22done%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>done</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Condition</strong> — a yes/no question the program asks.</li>
+  <li><strong>Block</strong> — a group of orders inside braces.</li>
+</ul>
+<h3 id="else">Else</h3>
+<p><code>else</code> runs when the <code>if</code> was false:</p>
+<pre class="code pulse"><code>let age = 10
+if age &gt;= 18 {
+    output(&quot;adult&quot;)
+} else {
+    output(&quot;child&quot;)
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2010%0Aif%20age%20%3E%3D%2018%20%7B%0A%20%20%20%20output%28%22adult%22%29%0A%7D%20else%20%7B%0A%20%20%20%20output%28%22child%22%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>child</code></pre>
+<h3 id="else-if">Else if</h3>
+<p>Use <code>else if</code> to ask more questions, in order:</p>
+<pre class="code pulse"><code>let age = 14
+if age &gt;= 18 {
+    output(&quot;adult&quot;)
+} else if age &gt;= 13 {
+    output(&quot;teenager&quot;)
+} else {
+    output(&quot;child&quot;)
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2014%0Aif%20age%20%3E%3D%2018%20%7B%0A%20%20%20%20output%28%22adult%22%29%0A%7D%20else%20if%20age%20%3E%3D%2013%20%7B%0A%20%20%20%20output%28%22teenager%22%29%0A%7D%20else%20%7B%0A%20%20%20%20output%28%22child%22%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>teenager</code></pre>
+<p>The computer stops at the first true question.</p>
+<p>Write <code>else if</code>. The Python spelling <code>elif</code> is not Pulse:</p>
+<pre class="code pulse-error"><code>let age = 14
+if age &gt; 18 {
+    output(&quot;adult&quot;)
+} elif age &gt; 12 {
+    output(&quot;teen&quot;)
+}</code></pre>
+<h3 id="what-counts-as-true">What counts as true?</h3>
+<p>A condition must produce a <code>bool</code>. You can build it with comparison signs:</p>
+<table>
+<thead>
+<tr>
+<th>Sign</th>
+<th>Asks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>==</code></td>
+<td>Are they equal?</td>
+</tr>
+<tr>
+<td><code>!=</code></td>
+<td>Are they different?</td>
+</tr>
+<tr>
+<td><code>&lt;</code></td>
+<td>Is the left smaller?</td>
+</tr>
+<tr>
+<td><code>&lt;=</code></td>
+<td>Is the left smaller or equal?</td>
+</tr>
+<tr>
+<td><code>&gt;</code></td>
+<td>Is the left larger?</td>
+</tr>
+<tr>
+<td><code>&gt;=</code></td>
+<td>Is the left larger or equal?</td>
+</tr>
+</tbody>
+</table>
+<pre class="code pulse"><code>output(5 == 5)
+output(5 != 5)
+output(3 &lt; 4)
+output(4 &lt;= 4)
+output(5 &gt; 9)
+output(&quot;a&quot; &lt; &quot;b&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=output%285%20%3D%3D%205%29%0Aoutput%285%20%21%3D%205%29%0Aoutput%283%20%3C%204%29%0Aoutput%284%20%3C%3D%204%29%0Aoutput%285%20%3E%209%29%0Aoutput%28%22a%22%20%3C%20%22b%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>true
+false
+true
+true
+false
+true</code></pre>
+<p>Text is compared letter by letter.</p>
+<p>Two conditions can be joined:</p>
+<pre class="code pulse"><code>let age = 20
+if age &gt; 12 and age &lt; 30 {
+    output(&quot;young person&quot;)
+}
+if age &lt; 12 or age &gt; 19 {
+    output(&quot;not a teenager&quot;)
+}
+if not (age == 20) {
+    output(&quot;not twenty&quot;)
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20age%20%3D%2020%0Aif%20age%20%3E%2012%20and%20age%20%3C%2030%20%7B%0A%20%20%20%20output%28%22young%20person%22%29%0A%7D%0Aif%20age%20%3C%2012%20or%20age%20%3E%2019%20%7B%0A%20%20%20%20output%28%22not%20a%20teenager%22%29%0A%7D%0Aif%20not%20%28age%20%3D%3D%2020%29%20%7B%0A%20%20%20%20output%28%22not%20twenty%22%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>young person
+not a teenager</code></pre>
+<p><code>age</code> is 20, so <code>age &lt; 12</code> is false, but <code>age &gt; 19</code> is true. <code>not (age == 20)</code> is false, so nothing is printed for it.</p>
+<h3 id="naming-the-result">Naming the result</h3>
+<p>Write <code>=&gt; name</code> after the condition to keep the answer in a variable:</p>
+<pre class="code pulse"><code>let score = 70
+if score &gt;= 50 =&gt; passed {
+    output(&quot;You passed&quot;)
+} else {
+    output(&quot;Try again&quot;)
+}
+output(passed)</code></pre>
+<p class="try"><a href="ide.html#code=let%20score%20%3D%2070%0Aif%20score%20%3E%3D%2050%20%3D%3E%20passed%20%7B%0A%20%20%20%20output%28%22You%20passed%22%29%0A%7D%20else%20%7B%0A%20%20%20%20output%28%22Try%20again%22%29%0A%7D%0Aoutput%28passed%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>You passed
+true</code></pre>
+<p>The name is <code>false</code> when no <code>if</code> or <code>else if</code> question was true, even when <code>else</code> runs.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Comparison</strong> — a question that compares two values.</li>
+</ul>
+<h2 id="chapter-25-repeating-work-loop-in">Chapter 25. Repeating work: <code>loop … in</code></h2>
+<p>A <code>loop</code> repeats a block. The form <code>loop item in collection</code> visits every item.</p>
+<pre class="code pulse"><code>loop colour in [&quot;red&quot;, &quot;green&quot;, &quot;blue&quot;] {
+    output(colour)
+}</code></pre>
+<p class="try"><a href="ide.html#code=loop%20colour%20in%20%5B%22red%22%2C%20%22green%22%2C%20%22blue%22%5D%20%7B%0A%20%20%20%20output%28colour%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>red
+green
+blue</code></pre>
+<p><code>colour</code> is a new variable for each turn. It holds the current item.</p>
+<p>A loop works on every collection, and on text:</p>
+<pre class="code pulse"><code>loop letter in &quot;abc&quot; {
+    output(letter)
+}
+loop key in {&quot;x&quot;: 1} {
+    output(key)
+}
+loop value in set{7, 8} {
+    output(value)
+}</code></pre>
+<p class="try"><a href="ide.html#code=loop%20letter%20in%20%22abc%22%20%7B%0A%20%20%20%20output%28letter%29%0A%7D%0Aloop%20key%20in%20%7B%22x%22%3A%201%7D%20%7B%0A%20%20%20%20output%28key%29%0A%7D%0Aloop%20value%20in%20set%7B7%2C%208%7D%20%7B%0A%20%20%20%20output%28value%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>a
+b
+c
+x
+7
+8</code></pre>
+<p>The order of a set is not promised, so <code>7 8</code> may appear in a different order on your computer.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Iterate</strong> — visit each item of a collection, one by one.</li>
+  <li><strong>Loop</strong> — a block that repeats.</li>
+</ul>
+<h2 id="chapter-26-repeating-while-a-question-is-true">Chapter 26. Repeating while a question is true</h2>
+<p><code>loop while condition</code> repeats the block until the condition becomes false.</p>
+<pre class="code pulse"><code>let count = 0
+loop while count &lt; 3 {
+    count += 1
+    output(count)
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20count%20%3D%200%0Aloop%20while%20count%20%3C%203%20%7B%0A%20%20%20%20count%20%2B%3D%201%0A%20%20%20%20output%28count%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>1
+2
+3</code></pre>
+<p>Be careful: if the condition never becomes false, the program never stops.</p>
+<pre class="code pulse"><code>let count = 0
+loop while true {
+    count += 1
+    if count == 3 { break }
+}
+output(count)</code></pre>
+<p class="try"><a href="ide.html#code=let%20count%20%3D%200%0Aloop%20while%20true%20%7B%0A%20%20%20%20count%20%2B%3D%201%0A%20%20%20%20if%20count%20%3D%3D%203%20%7B%20break%20%7D%0A%7D%0Aoutput%28count%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>3</code></pre>
+<h2 id="chapter-27-stopping-and-skipping">Chapter 27. Stopping and skipping</h2>
+<p><code>break</code> leaves the loop at once. <code>skip</code> jumps to the next turn.</p>
+<pre class="code pulse"><code>loop i in range(6) {
+    if i == 1 { skip }
+    if i == 4 { break }
+    output(i)
+}
+output(&quot;end&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=loop%20i%20in%20range%286%29%20%7B%0A%20%20%20%20if%20i%20%3D%3D%201%20%7B%20skip%20%7D%0A%20%20%20%20if%20i%20%3D%3D%204%20%7B%20break%20%7D%0A%20%20%20%20output%28i%29%0A%7D%0Aoutput%28%22end%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>0
+2
+3
+end</code></pre>
+<p>The Python word <code>continue</code> is not Pulse:</p>
+<pre class="code pulse-error"><code>loop i in range(3) {
+    continue
+}</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Skip</strong> — go to the next turn of the loop.</li>
+</ul>
+<h2 id="chapter-28-range-a-line-of-numbers">Chapter 28. <code>range</code>: a line of numbers</h2>
+<p><code>range(...)</code> makes a line of whole numbers.</p>
+<pre class="code pulse"><code>loop i in range(3) {
+    output(i)
+}
+loop i in range(2, 5) {
+    output(i)
+}
+loop i in range(0, 10, 3) {
+    output(i)
+}
+loop i in range(3, 0, -1) {
+    output(i)
+}</code></pre>
+<p class="try"><a href="ide.html#code=loop%20i%20in%20range%283%29%20%7B%0A%20%20%20%20output%28i%29%0A%7D%0Aloop%20i%20in%20range%282%2C%205%29%20%7B%0A%20%20%20%20output%28i%29%0A%7D%0Aloop%20i%20in%20range%280%2C%2010%2C%203%29%20%7B%0A%20%20%20%20output%28i%29%0A%7D%0Aloop%20i%20in%20range%283%2C%200%2C%20-1%29%20%7B%0A%20%20%20%20output%28i%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>0
+1
+2
+2
+3
+4
+0
+3
+6
+9
+3
+2
+1</code></pre>
+<ul>
+  <li><code>range(stop)</code> counts from 0 up to, but not including, <code>stop</code>.</li>
+  <li><code>range(start, stop)</code> starts at <code>start</code>.</li>
+  <li><code>range(start, stop, step)</code> moves by <code>step</code>.</li>
+</ul>
+<p>The stop value is never included. A step of 0 is an error, and a range can hold at most 10,000,000 numbers.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Step</strong> — the amount added each turn.</li>
+</ul>
+<h2 id="chapter-29-choosing-between-patterns-match">Chapter 29. Choosing between patterns: <code>match</code></h2>
+<p><code>match</code> looks at a value and runs the first pattern that fits.</p>
+<pre class="code pulse"><code>let code = 2
+match code {
+    case 1 { output(&quot;one&quot;) }
+    case 2 { output(&quot;two&quot;) }
+    default { output(&quot;many&quot;) }
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20code%20%3D%202%0Amatch%20code%20%7B%0A%20%20%20%20case%201%20%7B%20output%28%22one%22%29%20%7D%0A%20%20%20%20case%202%20%7B%20output%28%22two%22%29%20%7D%0A%20%20%20%20default%20%7B%20output%28%22many%22%29%20%7D%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>two</code></pre>
+<p><code>default</code> runs when no pattern fits.</p>
+<h3 id="patterns-for-collections">Patterns for collections</h3>
+<pre class="code pulse"><code>let pair = [4, 9]
+match pair {
+    case [first, second] { output(first, second) }
+    default { output(&quot;not a pair&quot;) }
+}
+let point = (2, 3)
+match point {
+    case (x, y) { output(x + y) }
+}
+let profile = {&quot;name&quot;: &quot;Ada&quot;, &quot;age&quot;: 37}
+match profile {
+    case {&quot;name&quot;: person, &quot;age&quot;: years} { output(person, years) }
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20pair%20%3D%20%5B4%2C%209%5D%0Amatch%20pair%20%7B%0A%20%20%20%20case%20%5Bfirst%2C%20second%5D%20%7B%20output%28first%2C%20second%29%20%7D%0A%20%20%20%20default%20%7B%20output%28%22not%20a%20pair%22%29%20%7D%0A%7D%0Alet%20point%20%3D%20%282%2C%203%29%0Amatch%20point%20%7B%0A%20%20%20%20case%20%28x%2C%20y%29%20%7B%20output%28x%20%2B%20y%29%20%7D%0A%7D%0Alet%20profile%20%3D%20%7B%22name%22%3A%20%22Ada%22%2C%20%22age%22%3A%2037%7D%0Amatch%20profile%20%7B%0A%20%20%20%20case%20%7B%22name%22%3A%20person%2C%20%22age%22%3A%20years%7D%20%7B%20output%28person%2C%20years%29%20%7D%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>4 9
+5
+Ada 37</code></pre>
+<h3 id="a-name-as-a-pattern">A name as a pattern</h3>
+<p>A plain name matches any value and copies it into that name:</p>
+<pre class="code pulse"><code>let value = 99
+match value {
+    case n { output(&quot;got&quot;, n) }
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20value%20%3D%2099%0Amatch%20value%20%7B%0A%20%20%20%20case%20n%20%7B%20output%28%22got%22%2C%20n%29%20%7D%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>got 99</code></pre>
+<h3 id="the-wildcard">The wildcard <code>_</code></h3>
+<p><code>_</code> means "any value, I do not care".</p>
+<pre class="code pulse"><code>let value = 99
+match value {
+    case 1 { output(&quot;one&quot;) }
+    case _ { output(&quot;something else&quot;) }
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20value%20%3D%2099%0Amatch%20value%20%7B%0A%20%20%20%20case%201%20%7B%20output%28%22one%22%29%20%7D%0A%20%20%20%20case%20_%20%7B%20output%28%22something%20else%22%29%20%7D%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>something else</code></pre>
+<h3 id="patterns-for-your-own-types">Patterns for your own types</h3>
+<p>A class or struct pattern uses the type name and the fields in order:</p>
+<pre class="code pulse"><code>struct Point {
+    let x = 0
+    let y = 0
+}
+let place = new Point(3, 8)
+match place {
+    case Point(x, y) { output(&quot;point&quot;, x, y) }
+}</code></pre>
+<p class="try"><a href="ide.html#code=struct%20Point%20%7B%0A%20%20%20%20let%20x%20%3D%200%0A%20%20%20%20let%20y%20%3D%200%0A%7D%0Alet%20place%20%3D%20new%20Point%283%2C%208%29%0Amatch%20place%20%7B%0A%20%20%20%20case%20Point%28x%2C%20y%29%20%7B%20output%28%22point%22%2C%20x%2C%20y%29%20%7D%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>point 3 8</code></pre>
+<p>A tagged union pattern names the member and matches its value:</p>
+<pre class="code pulse"><code>union Outcome {
+    let success = 0
+    let failure = 0
+}
+let result = new Outcome(&quot;success&quot;, 200)
+match result {
+    case Outcome(&quot;success&quot;, code) { output(&quot;ok&quot;, code) }
+    case Outcome(&quot;failure&quot;, code) { output(&quot;bad&quot;, code) }
+}</code></pre>
+<p class="try"><a href="ide.html#code=union%20Outcome%20%7B%0A%20%20%20%20let%20success%20%3D%200%0A%20%20%20%20let%20failure%20%3D%200%0A%7D%0Alet%20result%20%3D%20new%20Outcome%28%22success%22%2C%20200%29%0Amatch%20result%20%7B%0A%20%20%20%20case%20Outcome%28%22success%22%2C%20code%29%20%7B%20output%28%22ok%22%2C%20code%29%20%7D%0A%20%20%20%20case%20Outcome%28%22failure%22%2C%20code%29%20%7B%20output%28%22bad%22%2C%20code%29%20%7D%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>ok 200</code></pre>
+<p>An enum member works as a pattern, written with a dot:</p>
+<pre class="code pulse"><code>enum Direction {
+    north
+    south
+}
+let way = Direction.south
+match way {
+    case Direction.north { output(&quot;up&quot;) }
+    case Direction.south { output(&quot;down&quot;) }
+    default { output(&quot;other&quot;) }
+}</code></pre>
+<p class="try"><a href="ide.html#code=enum%20Direction%20%7B%0A%20%20%20%20north%0A%20%20%20%20south%0A%7D%0Alet%20way%20%3D%20Direction.south%0Amatch%20way%20%7B%0A%20%20%20%20case%20Direction.north%20%7B%20output%28%22up%22%29%20%7D%0A%20%20%20%20case%20Direction.south%20%7B%20output%28%22down%22%29%20%7D%0A%20%20%20%20default%20%7B%20output%28%22other%22%29%20%7D%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>down</code></pre>
+<p>Match is still limited: there are no guards (<code>case x if ...</code>), no "or" patterns, and no rest patterns.</p>
+<hr />
+<h1 id="part-5-building-your-own-tools">Part 5: Building your own tools</h1>
+<h2 id="chapter-30-functions">Chapter 30. Functions</h2>
+<p>A <strong>function</strong> is a group of orders with a name. You write it once and use it many times.</p>
+<pre class="code pulse"><code>func greet() {
+    output(&quot;Hello!&quot;)
+}
+
+greet()
+greet()</code></pre>
+<p class="try"><a href="ide.html#code=func%20greet%28%29%20%7B%0A%20%20%20%20output%28%22Hello%21%22%29%0A%7D%0A%0Agreet%28%29%0Agreet%28%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Hello!
+Hello!</code></pre>
+<p><code>func</code> starts the function. <code>greet</code> is its name. The braces hold its orders. <code>greet()</code> calls it: it runs the block.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Function</strong> — a named group of orders you can run when you want.</li>
+  <li><strong>Call</strong> — run a function.</li>
+</ul>
+<h3 id="values-in-parameters">Values in: parameters</h3>
+<p>A function can take values. The names in the brackets are <strong>parameters</strong>.</p>
+<pre class="code pulse"><code>func greet(name) {
+    output(&quot;Hello &quot; + name)
+}
+
+greet(&quot;Ada&quot;)
+greet(&quot;Leo&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=func%20greet%28name%29%20%7B%0A%20%20%20%20output%28%22Hello%20%22%20%2B%20name%29%0A%7D%0A%0Agreet%28%22Ada%22%29%0Agreet%28%22Leo%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Hello Ada
+Hello Leo</code></pre>
+<p>The values you write in the call are <strong>arguments</strong>.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Parameter</strong> — a name in the function header that receives a value.</li>
+  <li><strong>Argument</strong> — the value you give when you call the function.</li>
+</ul>
+<h3 id="values-out-return">Values out: <code>return</code></h3>
+<p><code>return</code> gives a value back to the caller.</p>
+<pre class="code pulse"><code>func add(a, b) {
+    return a + b
+}
+
+let answer = add(20, 22)
+output(answer)</code></pre>
+<p class="try"><a href="ide.html#code=func%20add%28a%2C%20b%29%20%7B%0A%20%20%20%20return%20a%20%2B%20b%0A%7D%0A%0Alet%20answer%20%3D%20add%2820%2C%2022%29%0Aoutput%28answer%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>42</code></pre>
+<p>A bare <code>return</code> gives back <code>none</code>:</p>
+<pre class="code pulse"><code>func say_hi() {
+    output(&quot;hi&quot;)
+    return
+}
+output(say_hi())</code></pre>
+<p class="try"><a href="ide.html#code=func%20say_hi%28%29%20%7B%0A%20%20%20%20output%28%22hi%22%29%0A%20%20%20%20return%0A%7D%0Aoutput%28say_hi%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>hi
+none</code></pre>
+<p>When a function call stands alone as a statement, Pulse prints its value if the value is not <code>none</code>:</p>
+<pre class="code pulse"><code>func doubled(value) {
+    return value * 2
+}
+doubled(21)</code></pre>
+<p class="try"><a href="ide.html#code=func%20doubled%28value%29%20%7B%0A%20%20%20%20return%20value%20%2A%202%0A%7D%0Adoubled%2821%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>42</code></pre>
+<p>Many people find this surprising. Write <code>output(doubled(21))</code> when you want to be clear.</p>
+<h3 id="default-values">Default values</h3>
+<p>A parameter can have a default value. The caller may leave it out.</p>
+<pre class="code pulse"><code>func greet(name = &quot;World&quot;, punctuation = &quot;!&quot;) {
+    return &quot;Hello &quot; + name + punctuation
+}
+output(greet())
+output(greet(&quot;Pulse&quot;))
+output(greet(&quot;Pulse&quot;, &quot;?&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=func%20greet%28name%20%3D%20%22World%22%2C%20punctuation%20%3D%20%22%21%22%29%20%7B%0A%20%20%20%20return%20%22Hello%20%22%20%2B%20name%20%2B%20punctuation%0A%7D%0Aoutput%28greet%28%29%29%0Aoutput%28greet%28%22Pulse%22%29%29%0Aoutput%28greet%28%22Pulse%22%2C%20%22%3F%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Hello World!
+Hello Pulse!
+Hello Pulse?</code></pre>
+<h3 id="named-arguments">Named arguments</h3>
+<p>Write the parameter name in the call to be clear, and to skip earlier ones:</p>
+<pre class="code pulse"><code>func greet(name = &quot;World&quot;, punctuation = &quot;!&quot;) {
+    return &quot;Hello &quot; + name + punctuation
+}
+output(greet(punctuation = &quot;?&quot;))
+output(greet(name = &quot;Ada&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=func%20greet%28name%20%3D%20%22World%22%2C%20punctuation%20%3D%20%22%21%22%29%20%7B%0A%20%20%20%20return%20%22Hello%20%22%20%2B%20name%20%2B%20punctuation%0A%7D%0Aoutput%28greet%28punctuation%20%3D%20%22%3F%22%29%29%0Aoutput%28greet%28name%20%3D%20%22Ada%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Hello World?
+Hello Ada!</code></pre>
+<p>Use spaces around the <code>=</code> in a named argument so it is easy to read.</p>
+<h3 id="many-values-the-variadic-parameter">Many values: the variadic parameter</h3>
+<p>Write <code>...name</code> as the last parameter. It collects all extra arguments into a list.</p>
+<pre class="code pulse"><code>func total(start, ...values) {
+    let result = start
+    loop value in values {
+        result += value
+    }
+    return result
+}
+output(total(10))
+output(total(10, 1, 2, 3))</code></pre>
+<p class="try"><a href="ide.html#code=func%20total%28start%2C%20...values%29%20%7B%0A%20%20%20%20let%20result%20%3D%20start%0A%20%20%20%20loop%20value%20in%20values%20%7B%0A%20%20%20%20%20%20%20%20result%20%2B%3D%20value%0A%20%20%20%20%7D%0A%20%20%20%20return%20result%0A%7D%0Aoutput%28total%2810%29%29%0Aoutput%28total%2810%2C%201%2C%202%2C%203%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10
+16</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Variadic</strong> — takes any number of arguments.</li>
+</ul>
+<h3 id="two-or-more-answers">Two or more answers</h3>
+<p>A function can return several values. They arrive as a tuple.</p>
+<pre class="code pulse"><code>func position() {
+    return 12, 24
+}
+let left, top = position()
+output(left, top)</code></pre>
+<p class="try"><a href="ide.html#code=func%20position%28%29%20%7B%0A%20%20%20%20return%2012%2C%2024%0A%7D%0Alet%20left%2C%20top%20%3D%20position%28%29%0Aoutput%28left%2C%20top%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>12 24</code></pre>
+<h3 id="small-functions-lambdas">Small functions: lambdas</h3>
+<p>A <strong>lambda</strong> is a short function written in one line:</p>
+<pre class="code pulse"><code>let double = func(value) =&gt; value * 2
+output(double(5))</code></pre>
+<p class="try"><a href="ide.html#code=let%20double%20%3D%20func%28value%29%20%3D%3E%20value%20%2A%202%0Aoutput%28double%285%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10</code></pre>
+<p>A lambda can use values from around it. The value is copied inside when the lambda is made.</p>
+<pre class="code pulse"><code>let multiplier = 3
+let scale = func(value) =&gt; value * multiplier
+output(scale(5))</code></pre>
+<p class="try"><a href="ide.html#code=let%20multiplier%20%3D%203%0Alet%20scale%20%3D%20func%28value%29%20%3D%3E%20value%20%2A%20multiplier%0Aoutput%28scale%285%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>15</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Lambda</strong> — a small function without a name.</li>
+  <li><strong>Closure</strong> — a lambda that keeps values from where it was made.</li>
+</ul>
+<h2 id="chapter-31-a-function-that-calls-itself-recursion">Chapter 31. A function that calls itself: recursion</h2>
+<p>A function may call itself. This is <strong>recursion</strong>. It needs a stopping case.</p>
+<pre class="code pulse"><code>func factorial(n) {
+    if n &lt;= 1 { return 1 }
+    return n * factorial(n - 1)
+}
+output(factorial(5))</code></pre>
+<p class="try"><a href="ide.html#code=func%20factorial%28n%29%20%7B%0A%20%20%20%20if%20n%20%3C%3D%201%20%7B%20return%201%20%7D%0A%20%20%20%20return%20n%20%2A%20factorial%28n%20-%201%29%0A%7D%0Aoutput%28factorial%285%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>120</code></pre>
+<p><code>factorial</code> keeps calling itself with a smaller number, until the number is 1. Without the stopping case, the program would never finish.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Recursion</strong> — when a function calls itself.</li>
+</ul>
+<h2 id="chapter-32-cleanup-with-defer">Chapter 32. Cleanup with <code>defer</code></h2>
+<p><code>defer { ... }</code> runs a block when the function finishes. It runs even when the function returns early.</p>
+<pre class="code pulse"><code>func work() {
+    defer { output(&quot;clean up&quot;) }
+    output(&quot;doing work&quot;)
+}
+work()</code></pre>
+<p class="try"><a href="ide.html#code=func%20work%28%29%20%7B%0A%20%20%20%20defer%20%7B%20output%28%22clean%20up%22%29%20%7D%0A%20%20%20%20output%28%22doing%20work%22%29%0A%7D%0Awork%28%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>doing work
+clean up</code></pre>
+<p>Several <code>defer</code> blocks run in the opposite order:</p>
+<pre class="code pulse"><code>func work() {
+    defer { output(&quot;first declared, runs last&quot;) }
+    defer { output(&quot;second declared, runs first&quot;) }
+    output(&quot;work&quot;)
+}
+work()</code></pre>
+<p class="try"><a href="ide.html#code=func%20work%28%29%20%7B%0A%20%20%20%20defer%20%7B%20output%28%22first%20declared%2C%20runs%20last%22%29%20%7D%0A%20%20%20%20defer%20%7B%20output%28%22second%20declared%2C%20runs%20first%22%29%20%7D%0A%20%20%20%20output%28%22work%22%29%0A%7D%0Awork%28%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>work
+second declared, runs first
+first declared, runs last</code></pre>
+<p><code>defer</code> must stand directly in the function body. It cannot be inside an <code>if</code> or a loop.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Defer</strong> — delay a block until the function ends.</li>
+</ul>
+<h2 id="chapter-33-inside-and-outside-scope">Chapter 33. Inside and outside: scope</h2>
+<p>A variable made inside a function belongs to that function. It is <strong>local</strong>. The outside does not see it.</p>
+<pre class="code pulse"><code>let name = &quot;outside&quot;
+func show() {
+    let name = &quot;inside&quot;
+    output(name)
+}
+show()
+output(name)</code></pre>
+<p class="try"><a href="ide.html#code=let%20name%20%3D%20%22outside%22%0Afunc%20show%28%29%20%7B%0A%20%20%20%20let%20name%20%3D%20%22inside%22%0A%20%20%20%20output%28name%29%0A%7D%0Ashow%28%29%0Aoutput%28name%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>inside
+outside</code></pre>
+<p>A function can <strong>read</strong> a module-level variable:</p>
+<pre class="code pulse"><code>let factor = 10
+func scaled(value) {
+    return value * factor
+}
+output(scaled(3))</code></pre>
+<p class="try"><a href="ide.html#code=let%20factor%20%3D%2010%0Afunc%20scaled%28value%29%20%7B%0A%20%20%20%20return%20value%20%2A%20factor%0A%7D%0Aoutput%28scaled%283%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>30</code></pre>
+<p>To <strong>change</strong> a module-level variable, the function must say so with <code>func.globals</code>:</p>
+<pre class="code pulse"><code>let counter = 0
+func bump() {
+    func.globals = [counter]
+    counter += 1
+}
+bump()
+bump()
+output(counter)</code></pre>
+<p class="try"><a href="ide.html#code=let%20counter%20%3D%200%0Afunc%20bump%28%29%20%7B%0A%20%20%20%20func.globals%20%3D%20%5Bcounter%5D%0A%20%20%20%20counter%20%2B%3D%201%0A%7D%0Abump%28%29%0Abump%28%29%0Aoutput%28counter%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>2</code></pre>
+<p>Without <code>func.globals</code>, Pulse gives an error.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Scope</strong> — the part of a program where a name can be seen.</li>
+  <li><strong>Local</strong> — made inside a function.</li>
+  <li><strong>Global</strong> — made at the top level of a file.</li>
+</ul>
+<h2 id="chapter-34-classes-your-own-kind-of-thing">Chapter 34. Classes: your own kind of thing</h2>
+<p>A <strong>class</strong> is a plan for an object. An <strong>object</strong> holds values and tools that belong to it.</p>
+<pre class="code pulse"><code>class Player {
+    let name = &quot;unknown&quot;
+    let health = 100
+
+    func damage(this, amount) {
+        this.health = this.health - amount
+        return this.health
+    }
+}
+
+let player = new Player(&quot;Ada&quot;, 100)
+output(player.name)
+output(player.damage(25))</code></pre>
+<p class="try"><a href="ide.html#code=class%20Player%20%7B%0A%20%20%20%20let%20name%20%3D%20%22unknown%22%0A%20%20%20%20let%20health%20%3D%20100%0A%0A%20%20%20%20func%20damage%28this%2C%20amount%29%20%7B%0A%20%20%20%20%20%20%20%20this.health%20%3D%20this.health%20-%20amount%0A%20%20%20%20%20%20%20%20return%20this.health%0A%20%20%20%20%7D%0A%7D%0A%0Alet%20player%20%3D%20new%20Player%28%22Ada%22%2C%20100%29%0Aoutput%28player.name%29%0Aoutput%28player.damage%2825%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Ada
+75</code></pre>
+<p>Read that slowly:</p>
+<ul>
+  <li><code>class Player { ... }</code> makes a plan named <code>Player</code>.</li>
+  <li><code>let name = "unknown"</code> is a <strong>field</strong>: a value each player has.</li>
+  <li><code>func damage(this, amount)</code> is a <strong>method</strong>: a tool each player has.</li>
+  <li><code>this</code> means "this object". <code>this.health</code> is this object's health.</li>
+  <li><code>new Player("Ada", 100)</code> makes one object from the plan. The values fill the</li>
+</ul>
+<p>fields in order.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Class</strong> — a plan for objects.</li>
+  <li><strong>Object</strong> (or <strong>instance</strong>) — one thing made from a class.</li>
+  <li><strong>Field</strong> — a value that belongs to an object.</li>
+  <li><strong>Method</strong> — a function that belongs to an object.</li>
+  <li><strong><code>this</code></strong> — the object itself, inside a method.</li>
+</ul>
+<h3 id="defaults-and-constants-in-a-class">Defaults and constants in a class</h3>
+<pre class="code pulse"><code>class Player {
+    let name = &quot;unknown&quot;
+    let health = 100
+    const team = &quot;blue&quot;
+}
+let player = new Player()
+output(player.name, player.health, player.team)</code></pre>
+<p class="try"><a href="ide.html#code=class%20Player%20%7B%0A%20%20%20%20let%20name%20%3D%20%22unknown%22%0A%20%20%20%20let%20health%20%3D%20100%0A%20%20%20%20const%20team%20%3D%20%22blue%22%0A%7D%0Alet%20player%20%3D%20new%20Player%28%29%0Aoutput%28player.name%2C%20player.health%2C%20player.team%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>unknown 100 blue</code></pre>
+<p>A <code>const</code> field cannot change after it is set.</p>
+<h3 id="methods-without-this-static-methods">Methods without <code>this</code>: static methods</h3>
+<p>A method that does not take <code>this</code> belongs to the class, not to one object. Call it with the class name:</p>
+<pre class="code pulse"><code>class Maths {
+    func max_health() {
+        return 100
+    }
+}
+output(Maths.max_health())</code></pre>
+<p class="try"><a href="ide.html#code=class%20Maths%20%7B%0A%20%20%20%20func%20max_health%28%29%20%7B%0A%20%20%20%20%20%20%20%20return%20100%0A%20%20%20%20%7D%0A%7D%0Aoutput%28Maths.max_health%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>100</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Static method</strong> — a method called on the class, not on an object.</li>
+</ul>
+<h3 id="two-objects-are-separate">Two objects are separate</h3>
+<pre class="code pulse"><code>class Counter {
+    let value = 0
+    func add(this, amount) {
+        this.value = this.value + amount
+        return this.value
+    }
+}
+let first = new Counter()
+let second = new Counter()
+output(first.add(5))
+output(second.add(1))
+output(first.value, second.value)</code></pre>
+<p class="try"><a href="ide.html#code=class%20Counter%20%7B%0A%20%20%20%20let%20value%20%3D%200%0A%20%20%20%20func%20add%28this%2C%20amount%29%20%7B%0A%20%20%20%20%20%20%20%20this.value%20%3D%20this.value%20%2B%20amount%0A%20%20%20%20%20%20%20%20return%20this.value%0A%20%20%20%20%7D%0A%7D%0Alet%20first%20%3D%20new%20Counter%28%29%0Alet%20second%20%3D%20new%20Counter%28%29%0Aoutput%28first.add%285%29%29%0Aoutput%28second.add%281%29%29%0Aoutput%28first.value%2C%20second.value%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>5
+1
+5 1</code></pre>
+<h3 id="what-classes-cannot-do-yet">What classes cannot do yet</h3>
+<p>There is no <strong>inheritance</strong>: a class cannot be built on top of another class. There are no interfaces or traits.</p>
+<h2 id="chapter-35-instance-methods-written-as-calls">Chapter 35. Instance methods written as calls</h2>
+<p>You normally write <code>player.damage(10)</code>. Pulse also lets you call the method with the object as the first argument:</p>
+<pre class="code pulse"><code>class Player {
+    let health = 100
+    func damage(this, amount) {
+        this.health = this.health - amount
+        return this.health
+    }
+}
+let player = new Player()
+output(player.damage(30))
+output(Player.damage(player, 10))</code></pre>
+<p class="try"><a href="ide.html#code=class%20Player%20%7B%0A%20%20%20%20let%20health%20%3D%20100%0A%20%20%20%20func%20damage%28this%2C%20amount%29%20%7B%0A%20%20%20%20%20%20%20%20this.health%20%3D%20this.health%20-%20amount%0A%20%20%20%20%20%20%20%20return%20this.health%0A%20%20%20%20%7D%0A%7D%0Alet%20player%20%3D%20new%20Player%28%29%0Aoutput%28player.damage%2830%29%29%0Aoutput%28Player.damage%28player%2C%2010%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>70
+60</code></pre>
+<p>Both lines do the same job.</p>
+<h2 id="chapter-36-struct-a-small-record">Chapter 36. <code>struct</code>: a small record</h2>
+<p>A <strong>struct</strong> is a simple group of named fields. It has no methods of its own in the usual sense.</p>
+<pre class="code pulse"><code>struct Point {
+    let x = 0
+    let y = 0
+}
+let start = new Point(10, 20)
+output(start.x, start.y)</code></pre>
+<p class="try"><a href="ide.html#code=struct%20Point%20%7B%0A%20%20%20%20let%20x%20%3D%200%0A%20%20%20%20let%20y%20%3D%200%0A%7D%0Alet%20start%20%3D%20new%20Point%2810%2C%2020%29%0Aoutput%28start.x%2C%20start.y%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10 20</code></pre>
+<p>A struct is stored as a normal Pulse value. It does not have the exact memory layout of a C struct.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Struct</strong> — a record with named fields.</li>
+  <li><strong>Record</strong> — a group of named values.</li>
+</ul>
+<h2 id="chapter-37-union-one-of-several-members">Chapter 37. <code>union</code>: one of several members</h2>
+<p>A <strong>union</strong> holds one active member at a time.</p>
+<pre class="code pulse"><code>union Number {
+    let integer = 0
+    let decimal = 0.0
+}
+let value = new Number(&quot;integer&quot;, 12)
+output(value.integer)
+value.decimal = 3.5
+output(value.decimal)</code></pre>
+<p class="try"><a href="ide.html#code=union%20Number%20%7B%0A%20%20%20%20let%20integer%20%3D%200%0A%20%20%20%20let%20decimal%20%3D%200.0%0A%7D%0Alet%20value%20%3D%20new%20Number%28%22integer%22%2C%2012%29%0Aoutput%28value.integer%29%0Avalue.decimal%20%3D%203.5%0Aoutput%28value.decimal%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>12
+3.5</code></pre>
+<p>The first argument of <code>new</code> chooses the active member. Assigning another member makes that one active.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Union</strong> — a value that holds one of several named members.</li>
+</ul>
+<h2 id="chapter-38-enum-a-list-of-fixed-names">Chapter 38. <code>enum</code>: a list of fixed names</h2>
+<p>An <strong>enum</strong> gives names to whole numbers.</p>
+<pre class="code pulse"><code>enum Direction {
+    north
+    south
+    east = 10
+    west
+}
+output(Direction.north, Direction.south)
+output(Direction.east, Direction.west)</code></pre>
+<p class="try"><a href="ide.html#code=enum%20Direction%20%7B%0A%20%20%20%20north%0A%20%20%20%20south%0A%20%20%20%20east%20%3D%2010%0A%20%20%20%20west%0A%7D%0Aoutput%28Direction.north%2C%20Direction.south%29%0Aoutput%28Direction.east%2C%20Direction.west%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>0 1
+10 11</code></pre>
+<p>Counting starts at 0. Writing <code>= 10</code> sets a new value, and the next names continue from there.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Enum</strong> — a fixed set of names for whole numbers.</li>
+</ul>
+<h2 id="chapter-39-operators-on-your-own-types">Chapter 39. Operators on your own types</h2>
+<p>A class can describe what <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>//</code>, <code>%</code>, <code>**</code>, <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code> mean for its objects. Write a method with the matching name.</p>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Method name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+</code></td>
+<td><code>add</code></td>
+</tr>
+<tr>
+<td><code>-</code></td>
+<td><code>subtract</code></td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>multiply</code></td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td><code>divide</code></td>
+</tr>
+<tr>
+<td><code>//</code></td>
+<td><code>floor_divide</code></td>
+</tr>
+<tr>
+<td><code>%</code></td>
+<td><code>modulo</code></td>
+</tr>
+<tr>
+<td><code>**</code></td>
+<td><code>power</code></td>
+</tr>
+<tr>
+<td><code>==</code></td>
+<td><code>equals</code></td>
+</tr>
+<tr>
+<td><code>!=</code></td>
+<td><code>not_equals</code></td>
+</tr>
+<tr>
+<td><code>&lt;</code></td>
+<td><code>less_than</code></td>
+</tr>
+<tr>
+<td><code>&lt;=</code></td>
+<td><code>less_equal</code></td>
+</tr>
+<tr>
+<td><code>&gt;</code></td>
+<td><code>greater_than</code></td>
+</tr>
+<tr>
+<td><code>&gt;=</code></td>
+<td><code>greater_equal</code></td>
+</tr>
+</tbody>
+</table>
+<pre class="code pulse"><code>class Vector {
+    let x = 0
+
+    func add(this, other) {
+        return new Vector(this.x + other.x)
+    }
+
+    func equals(this, other) {
+        return this.x == other.x
+    }
+}
+let a = new Vector(7)
+let b = new Vector(5)
+let total = a + b
+output(total.x)
+output(a == new Vector(7))
+output(a == b)</code></pre>
+<p class="try"><a href="ide.html#code=class%20Vector%20%7B%0A%20%20%20%20let%20x%20%3D%200%0A%0A%20%20%20%20func%20add%28this%2C%20other%29%20%7B%0A%20%20%20%20%20%20%20%20return%20new%20Vector%28this.x%20%2B%20other.x%29%0A%20%20%20%20%7D%0A%0A%20%20%20%20func%20equals%28this%2C%20other%29%20%7B%0A%20%20%20%20%20%20%20%20return%20this.x%20%3D%3D%20other.x%0A%20%20%20%20%7D%0A%7D%0Alet%20a%20%3D%20new%20Vector%287%29%0Alet%20b%20%3D%20new%20Vector%285%29%0Alet%20total%20%3D%20a%20%2B%20b%0Aoutput%28total.x%29%0Aoutput%28a%20%3D%3D%20new%20Vector%287%29%29%0Aoutput%28a%20%3D%3D%20b%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>12
+true
+false</code></pre>
+<p><code>+=</code> and the other compound assignments use the same methods.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Operator overloading</strong> — giving a new meaning to a sign for your own type.</li>
+</ul>
+<h2 id="chapter-40-functions-that-work-for-many-types">Chapter 40. Functions that work for many types</h2>
+<p>A <strong>generic</strong> function works for several types. Write the type name in angle brackets and use it for a parameter.</p>
+<pre class="code pulse"><code>func identity&lt;T&gt;(value: T) {
+    return value
+}
+output(identity(&quot;Pulse&quot;))
+output(identity(7))</code></pre>
+<p class="try"><a href="ide.html#code=func%20identity%3CT%3E%28value%3A%20T%29%20%7B%0A%20%20%20%20return%20value%0A%7D%0Aoutput%28identity%28%22Pulse%22%29%29%0Aoutput%28identity%287%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Pulse
+7</code></pre>
+<p>A <strong>constraint</strong> says what the type must be able to do:</p>
+<pre class="code pulse"><code>func twice&lt;T: numeric&gt;(value: T) {
+    return value * 2
+}
+func same&lt;T: comparable&gt;(left: T, right: T) {
+    return left == right
+}
+func first&lt;T&gt;(items: list(T)) {
+    return items[0]
+}
+output(twice(21))
+output(twice(1.5))
+output(same(&quot;Pulse&quot;, &quot;Pulse&quot;))
+output(first([&quot;alpha&quot;, &quot;beta&quot;]))</code></pre>
+<p class="try"><a href="ide.html#code=func%20twice%3CT%3A%20numeric%3E%28value%3A%20T%29%20%7B%0A%20%20%20%20return%20value%20%2A%202%0A%7D%0Afunc%20same%3CT%3A%20comparable%3E%28left%3A%20T%2C%20right%3A%20T%29%20%7B%0A%20%20%20%20return%20left%20%3D%3D%20right%0A%7D%0Afunc%20first%3CT%3E%28items%3A%20list%28T%29%29%20%7B%0A%20%20%20%20return%20items%5B0%5D%0A%7D%0Aoutput%28twice%2821%29%29%0Aoutput%28twice%281.5%29%29%0Aoutput%28same%28%22Pulse%22%2C%20%22Pulse%22%29%29%0Aoutput%28first%28%5B%22alpha%22%2C%20%22beta%22%5D%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>42
+3
+true
+alpha</code></pre>
+<p><code>twice(1.5)</code> is <code>3.0</code>, and a whole float prints without a decimal point.</p>
+<table>
+<thead>
+<tr>
+<th>Constraint</th>
+<th>Allows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>numeric</code></td>
+<td>Whole and decimal numbers.</td>
+</tr>
+<tr>
+<td><code>integer</code></td>
+<td>Whole numbers only.</td>
+</tr>
+<tr>
+<td><code>comparable</code></td>
+<td>Values that can be compared.</td>
+</tr>
+</tbody>
+</table>
+<p>A wrong type gives an error:</p>
+<pre class="code pulse-error"><code>func twice&lt;T: numeric&gt;(value: T) {
+    return value * 2
+}
+output(twice(&quot;text&quot;))</code></pre>
+<p>Generics in Pulse are checked, but every value still carries its own type at run time. There are no generic classes or structs.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Generic</strong> — written once, works with many types.</li>
+  <li><strong>Constraint</strong> — a rule about which types are allowed.</li>
+</ul>
+<hr />
+<h1 id="part-6-streams-of-values">Part 6: Streams of values</h1>
+<h2 id="chapter-41-iterators-taking-one-value-at-a-time">Chapter 41. Iterators: taking one value at a time</h2>
+<p><code>iter(...)</code> turns a collection into an <strong>iterator</strong>. An iterator gives one value per call to <code>next(...)</code>.</p>
+<pre class="code pulse"><code>let it = iter([&quot;first&quot;, &quot;second&quot;])
+output(next(it))
+output(next(it))
+output(next(it, &quot;no more&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=let%20it%20%3D%20iter%28%5B%22first%22%2C%20%22second%22%5D%29%0Aoutput%28next%28it%29%29%0Aoutput%28next%28it%29%29%0Aoutput%28next%28it%2C%20%22no%20more%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>first
+second
+no more</code></pre>
+<p>The second argument of <code>next</code> is the value to give you when the iterator is empty. Without it, an empty iterator stops the program with an error.</p>
+<pre class="code pulse-fail"><code>let it = iter([1])
+output(next(it))
+output(next(it))</code></pre>
+<p class="try"><a href="ide.html#code=let%20it%20%3D%20iter%28%5B1%5D%29%0Aoutput%28next%28it%29%29%0Aoutput%28next%28it%29%29">Try this example in the IDE →</a></p>
+<pre class="code text"><code>Runtime error: iterator is exhausted. Supply a default to next(iterator, default).</code></pre>
+<p>You can also use an iterator directly in a loop:</p>
+<pre class="code pulse"><code>loop number in iter(range(3)) {
+    output(number)
+}</code></pre>
+<p class="try"><a href="ide.html#code=loop%20number%20in%20iter%28range%283%29%29%20%7B%0A%20%20%20%20output%28number%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>0
+1
+2</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Iterator</strong> — a value that gives you items one at a time.</li>
+</ul>
+<h2 id="chapter-42-lazy-pipelines">Chapter 42. Lazy pipelines</h2>
+<p>An iterator can be changed as it flows. <code>.filter(...)</code> keeps some values and <code>.map(...)</code> changes each value.</p>
+<p>Nothing happens until you ask for a value. This is called <strong>lazy</strong>.</p>
+<pre class="code pulse"><code>let stream = iter(range(6)).filter(func(value) =&gt; value % 2 == 0).map(func(value) =&gt; value * 3)
+loop value in stream {
+    output(value)
+}</code></pre>
+<p class="try"><a href="ide.html#code=let%20stream%20%3D%20iter%28range%286%29%29.filter%28func%28value%29%20%3D%3E%20value%20%25%202%20%3D%3D%200%29.map%28func%28value%29%20%3D%3E%20value%20%2A%203%29%0Aloop%20value%20in%20stream%20%7B%0A%20%20%20%20output%28value%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>0
+6
+12</code></pre>
+<p>The steps are: keep the even numbers (<code>0, 2, 4</code>), then multiply each by 3.</p>
+<p>Keep a chain on one line. Pulse reads one line at a time, so a line that starts with <code>.map(</code> is a new statement and gives an error.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Lazy</strong> — work is done only when the result is needed.</li>
+</ul>
+<h2 id="chapter-43-generators-making-your-own-stream">Chapter 43. Generators: making your own stream</h2>
+<p>A <strong>generator</strong> is a function that gives values one at a time, using <code>yield</code>.</p>
+<pre class="code pulse"><code>func doubled(limit) {
+    loop number in range(limit) {
+        yield number * 2
+    }
+}
+let values = doubled(3)
+output(next(values), next(values), next(values))
+output(next(values, &quot;done&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=func%20doubled%28limit%29%20%7B%0A%20%20%20%20loop%20number%20in%20range%28limit%29%20%7B%0A%20%20%20%20%20%20%20%20yield%20number%20%2A%202%0A%20%20%20%20%7D%0A%7D%0Alet%20values%20%3D%20doubled%283%29%0Aoutput%28next%28values%29%2C%20next%28values%29%2C%20next%28values%29%29%0Aoutput%28next%28values%2C%20%22done%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>0 2 4
+done</code></pre>
+<p>A generator in Pulse has exactly one <code>loop</code> and one <code>yield</code> inside that loop. It is not a general multi-step coroutine.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Generator</strong> — a function that produces values one at a time.</li>
+  <li><strong><code>yield</code></strong> — give one value, then continue on the next request.</li>
+</ul>
+<h2 id="chapter-44-a-class-that-is-its-own-iterator">Chapter 44. A class that is its own iterator</h2>
+<p>A class may take part in <code>loop ... in</code>. It needs a method <code>next(this)</code>, and an optional <code>iter(this)</code>.</p>
+<pre class="code pulse"><code>class Counter {
+    let current = 0
+    let stop = 0
+
+    func iter(this) { return this }
+
+    func next(this) {
+        if this.current &gt;= this.stop { return none }
+        let result = this.current
+        this.current = this.current + 1
+        return result
+    }
+}
+
+loop item in new Counter(2, 5) {
+    output(item)
+}</code></pre>
+<p class="try"><a href="ide.html#code=class%20Counter%20%7B%0A%20%20%20%20let%20current%20%3D%200%0A%20%20%20%20let%20stop%20%3D%200%0A%0A%20%20%20%20func%20iter%28this%29%20%7B%20return%20this%20%7D%0A%0A%20%20%20%20func%20next%28this%29%20%7B%0A%20%20%20%20%20%20%20%20if%20this.current%20%3E%3D%20this.stop%20%7B%20return%20none%20%7D%0A%20%20%20%20%20%20%20%20let%20result%20%3D%20this.current%0A%20%20%20%20%20%20%20%20this.current%20%3D%20this.current%20%2B%201%0A%20%20%20%20%20%20%20%20return%20result%0A%20%20%20%20%7D%0A%7D%0A%0Aloop%20item%20in%20new%20Counter%282%2C%205%29%20%7B%0A%20%20%20%20output%28item%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>2
+3
+4</code></pre>
+<p>Returning <code>none</code> means "no more values". So such an iterator cannot give <code>none</code> as ordinary data.</p>
+<hr />
+<h1 id="part-7-when-something-goes-wrong">Part 7: When something goes wrong</h1>
+<h2 id="chapter-45-raising-an-error">Chapter 45. Raising an error</h2>
+<p><code>error(...)</code> stops the program with a message.</p>
+<pre class="code pulse-fail"><code>error(&quot;Something went wrong&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=error%28%22Something%20went%20wrong%22%29">Try this example in the IDE →</a></p>
+<pre class="code text"><code>Pulse runtime error: Something went wrong</code></pre>
+<p>The program exits with code 1. Many runtime problems report errors the same way.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Error</strong> — a problem that stops the program.</li>
+  <li><strong>Exit code</strong> — a number a program gives back. 0 means "no problem".</li>
+</ul>
+<h2 id="chapter-46-catching-an-error-try-and-catch">Chapter 46. Catching an error: <code>try</code> and <code>catch</code></h2>
+<p>A <code>try</code> block runs some orders. If an error happens inside it, the <code>catch</code> block runs instead of stopping the program.</p>
+<pre class="code pulse"><code>try {
+    error(&quot;boom&quot;)
+} catch problem {
+    output(&quot;Caught:&quot;, problem.trim())
+}
+output(&quot;still running&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=try%20%7B%0A%20%20%20%20error%28%22boom%22%29%0A%7D%20catch%20problem%20%7B%0A%20%20%20%20output%28%22Caught%3A%22%2C%20problem.trim%28%29%29%0A%7D%0Aoutput%28%22still%20running%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Caught: boom
+still running</code></pre>
+<p><code>problem</code> is a new variable holding the error text. For <code>error("boom")</code> the text is exactly <code>boom</code>. An error raised by the language itself has more words, and some of these end with a new line. <code>.trim()</code> keeps your output tidy either way.</p>
+<p>Many built-in checks raise errors that <code>try</code> can catch, such as a wrong index:</p>
+<pre class="code pulse"><code>try {
+    let values = [10]
+    output(values[8])
+} catch problem {
+    output(&quot;That index does not exist&quot;)
+}</code></pre>
+<p class="try"><a href="ide.html#code=try%20%7B%0A%20%20%20%20let%20values%20%3D%20%5B10%5D%0A%20%20%20%20output%28values%5B8%5D%29%0A%7D%20catch%20problem%20%7B%0A%20%20%20%20output%28%22That%20index%20does%20not%20exist%22%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>That index does not exist</code></pre>
+<h3 id="finally-always-run-this"><code>finally</code>: always run this</h3>
+<p>A <code>finally</code> block runs after the try/catch work, both when the try succeeded and when it failed.</p>
+<pre class="code pulse"><code>try {
+    output(&quot;try&quot;)
+    error(&quot;boom&quot;)
+} catch problem {
+    output(&quot;catch&quot;)
+} finally {
+    output(&quot;finally&quot;)
+}</code></pre>
+<p class="try"><a href="ide.html#code=try%20%7B%0A%20%20%20%20output%28%22try%22%29%0A%20%20%20%20error%28%22boom%22%29%0A%7D%20catch%20problem%20%7B%0A%20%20%20%20output%28%22catch%22%29%0A%7D%20finally%20%7B%0A%20%20%20%20output%28%22finally%22%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>try
+catch
+finally</code></pre>
+<p>There are no typed catches and no custom exception classes yet. One <code>catch</code> takes every Pulse runtime error.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Exception</strong> — another word for an error that can be caught.</li>
+</ul>
+<h2 id="chapter-47-reading-the-messages">Chapter 47. Reading the messages</h2>
+<p>Pulse tries to give clear messages. Here are real examples.</p>
+<p>A name that does not exist:</p>
+<pre class="code pulse-error"><code>output(missing)</code></pre>
+<pre class="code text"><code>Pulse error: Unknown variable &#x27;missing&#x27;. Declare it with let or assign it first.</code></pre>
+<p>A function that does not exist:</p>
+<pre class="code pulse-error"><code>print(&quot;hi&quot;)</code></pre>
+<pre class="code text"><code>Pulse error: Unknown function &#x27;print&#x27;.</code></pre>
+<p>An old symbol form:</p>
+<pre class="code pulse-error"><code>let a = true &amp;&amp; false</code></pre>
+<pre class="code text"><code>Pulse error: The old form &#x27;&amp;&amp;&#x27; is not allowed. Write &#x27;and&#x27; instead (line 1, column 14).</code></pre>
+<p>A missing brace:</p>
+<pre class="code pulse-error"><code>if true {
+    output(1)</code></pre>
+<pre class="code text"><code>Pulse error: Block is missing a closing &#x27;}&#x27;. (line 3, column 1; found &#x27;EOF&#x27;).</code></pre>
+<p>A colon where a brace is needed:</p>
+<pre class="code pulse-error"><code>if true: output(1)</code></pre>
+<pre class="code text"><code>Pulse error: Expected &#x27;{&#x27; to start a block. (line 1, column 8; found &#x27;:&#x27;).</code></pre>
+<p>A wrong tool name:</p>
+<pre class="code pulse-error"><code>output(&quot;abc&quot;.shout())</code></pre>
+<pre class="code text"><code>Pulse error: Cannot determine the class of this object, and the method &#x27;.shout()&#x27; is not a supported built-in method.</code></pre>
+<p>A wrong number of arguments:</p>
+<pre class="code pulse-error"><code>output(math.sqrt())</code></pre>
+<pre class="code text"><code>Pulse error: Invalid math function or argument count: &#x27;math.sqrt&#x27;.</code></pre>
+<p>A wrong loop form:</p>
+<pre class="code pulse-error"><code>loop i 5 { }</code></pre>
+<pre class="code text"><code>Pulse error: Iterable loops use &#x27;loop item in iterable&#x27;; use range(...) for repetition. (line 1, column 8; found &#x27;5&#x27;).</code></pre>
+<p>An old loop word:</p>
+<pre class="code pulse-error"><code>for i in range(3) { output(i) }</code></pre>
+<pre class="code text"><code>Pulse error: Expected an expression at line 1, column 7; found &#x27;in&#x27;.</code></pre>
+<p>Most messages give a line and a column. The line is the line number. The column is the character position, counting from 1.</p>
+<hr />
+<h1 id="part-8-files-that-work-together">Part 8: Files that work together</h1>
+<h2 id="chapter-48-using-another-file-modules">Chapter 48. Using another file: modules</h2>
+<p>A big program can be split into files. A file used this way is called a <strong>module</strong>.</p>
+<p>Make two files in the same folder. The first is <code>helpers.pulse</code>:</p>
+<pre class="code text"><code># helpers.pulse
+let factor = 10
+
+func double(value) {
+    return value * 2
+}</code></pre>
+<p>The second is <code>main.pulse</code>:</p>
+<pre class="code text"><code># main.pulse
+use helpers -&gt; h
+
+output(h.double(21))
+output(h.factor)</code></pre>
+<p>Run <code>main.pulse</code>. What you see:</p>
+<pre class="code text"><code>42
+10</code></pre>
+<p><code>use helpers -&gt; h</code> loads <code>helpers.pulse</code> and gives it the short name <code>h</code>. Then <code>h.double(21)</code> calls its function, and <code>h.factor</code> reads its variable.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Module</strong> — a Pulse file that other files can use.</li>
+  <li><strong>Alias</strong> — a short name for a module, here <code>h</code>.</li>
+</ul>
+<p>Rules:</p>
+<ul>
+  <li>The module file must be in the same folder as the file that uses it.</li>
+  <li>A module can use other modules.</li>
+  <li>A circle (<code>a</code> uses <code>b</code>, and <code>b</code> uses <code>a</code>) gives an error.</li>
+  <li>The module's top-level orders run before the orders of the file that uses it.</li>
+  <li>Functions and variables of a module are reachable only through its alias, so</li>
+</ul>
+<p>two modules may use the same names.</p>
+<h2 id="chapter-49-tool-groups">Chapter 49. Tool groups</h2>
+<p>Pulse has ready-made tools, grouped by subject. A group is written with a dot: <code>math.sqrt(81)</code>.</p>
+<p>Some groups always work, without any <code>use</code> line:</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Subject</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>math</code></td>
+<td>Numbers and arithmetic.</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>The clock and waiting.</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>Characters, hex, base64, web-safe text.</td>
+</tr>
+<tr>
+<td><code>json</code></td>
+<td>JSON text.</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>Paths and file names.</td>
+</tr>
+<tr>
+<td><code>file</code></td>
+<td>Reading, writing and checking files.</td>
+</tr>
+<tr>
+<td><code>directory</code></td>
+<td>Folders.</td>
+</tr>
+<tr>
+<td><code>net</code></td>
+<td>Network connections (HTTP).</td>
+</tr>
+<tr>
+<td><code>random</code></td>
+<td>Random values.</td>
+</tr>
+<tr>
+<td><code>init</code></td>
+<td>Runtime settings.</td>
+</tr>
+<tr>
+<td><code>memory</code></td>
+<td>Addresses and memory values.</td>
+</tr>
+</tbody>
+</table>
+<p><code>use math -&gt; m</code> is also allowed. Then <code>m.sqrt(81)</code> works too.</p>
+<h2 id="chapter-50-math-number-tools">Chapter 50. <code>math</code>: number tools</h2>
+<pre class="code pulse"><code>output(math.sqrt(81))
+output(math.floor(2.9), math.ceil(2.1))
+output(math.abs(-4))
+output(math.round(2.6), math.trunc(2.9), math.sign(-3))
+output(math.pow(2, 10))
+output(math.min(3, 7), math.max(3, 7))
+output(math.clamp(15, 0, 10))
+output(math.log2(8), math.log10(1000), math.exp(0))
+output(math.pi() &gt; 3.14, math.e() &gt; 2.71)
+output(math.hypot(3, 4), math.atan2(0, 1))</code></pre>
+<p class="try"><a href="ide.html#code=output%28math.sqrt%2881%29%29%0Aoutput%28math.floor%282.9%29%2C%20math.ceil%282.1%29%29%0Aoutput%28math.abs%28-4%29%29%0Aoutput%28math.round%282.6%29%2C%20math.trunc%282.9%29%2C%20math.sign%28-3%29%29%0Aoutput%28math.pow%282%2C%2010%29%29%0Aoutput%28math.min%283%2C%207%29%2C%20math.max%283%2C%207%29%29%0Aoutput%28math.clamp%2815%2C%200%2C%2010%29%29%0Aoutput%28math.log2%288%29%2C%20math.log10%281000%29%2C%20math.exp%280%29%29%0Aoutput%28math.pi%28%29%20%3E%203.14%2C%20math.e%28%29%20%3E%202.71%29%0Aoutput%28math.hypot%283%2C%204%29%2C%20math.atan2%280%2C%201%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>9
+2 3
+4
+3 2 -1
+1024
+3 7
+10
+3 3 1
+true true
+5 0</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sqrt(x)</code></td>
+<td>Square root.</td>
+</tr>
+<tr>
+<td><code>floor(x)</code></td>
+<td>Largest whole number below <code>x</code>.</td>
+</tr>
+<tr>
+<td><code>ceil(x)</code></td>
+<td>Smallest whole number above <code>x</code>.</td>
+</tr>
+<tr>
+<td><code>abs(x)</code></td>
+<td>Distance from zero (no sign).</td>
+</tr>
+<tr>
+<td><code>round(x)</code></td>
+<td>Nearest whole number.</td>
+</tr>
+<tr>
+<td><code>trunc(x)</code></td>
+<td>Drops the decimal part.</td>
+</tr>
+<tr>
+<td><code>sign(x)</code></td>
+<td><code>1</code>, <code>-1</code> or <code>0</code>.</td>
+</tr>
+<tr>
+<td><code>pow(x, y)</code></td>
+<td><code>x</code> to the power <code>y</code>.</td>
+</tr>
+<tr>
+<td><code>min(a, b)</code>, <code>max(a, b)</code></td>
+<td>Smaller or larger of two values.</td>
+</tr>
+<tr>
+<td><code>clamp(x, low, high)</code></td>
+<td>Keeps <code>x</code> between two limits.</td>
+</tr>
+<tr>
+<td><code>log(x)</code>, <code>log2(x)</code>, <code>log10(x)</code>, <code>exp(x)</code></td>
+<td>Logarithms and the exponential.</td>
+</tr>
+<tr>
+<td><code>sin</code>, <code>cos</code>, <code>tan</code>, <code>asin</code>, <code>acos</code>, <code>atan</code></td>
+<td>Trigonometry (radians).</td>
+</tr>
+<tr>
+<td><code>atan2(y, x)</code>, <code>hypot(a, b)</code></td>
+<td>Angle and distance helpers.</td>
+</tr>
+<tr>
+<td><code>pi()</code>, <code>e()</code></td>
+<td>The two famous constants.</td>
+</tr>
+</tbody>
+</table>
+<p>Number tools take numbers. Text gives an error.</p>
+<h2 id="chapter-51-time-the-clock-and-waiting">Chapter 51. <code>time</code>: the clock and waiting</h2>
+<pre class="code pulse"><code>output(time.now() &gt; 1600000000)
+let started = time.clock()
+time.sleep(0.01)
+output(time.clock() &gt;= started)</code></pre>
+<p class="try"><a href="ide.html#code=output%28time.now%28%29%20%3E%201600000000%29%0Alet%20started%20%3D%20time.clock%28%29%0Atime.sleep%280.01%29%0Aoutput%28time.clock%28%29%20%3E%3D%20started%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>true
+true</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time.now()</code></td>
+<td>Seconds since 1 January 1970.</td>
+</tr>
+<tr>
+<td><code>time.clock()</code></td>
+<td>Processor seconds used since the program started.</td>
+</tr>
+<tr>
+<td><code>time.sleep(seconds)</code></td>
+<td>Waits. The largest allowed wait is one day.</td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>time.clock()</code> to measure how long work takes.</p>
+<h2 id="chapter-52-text-characters-and-codes">Chapter 52. <code>text</code>: characters and codes</h2>
+<pre class="code pulse"><code>output(text.code(&quot;A&quot;))
+output(text.character(66))
+output(text.hex(&quot;Hi&quot;))
+output(text.from_hex(&quot;4869&quot;))
+output(text.base64_encode(&quot;Pulse&quot;))
+output(text.base64_decode(&quot;UHVsc2U=&quot;))
+output(text.url_encode(&quot;a b&amp;c&quot;))
+output(text.url_decode(&quot;a+b%26c&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=output%28text.code%28%22A%22%29%29%0Aoutput%28text.character%2866%29%29%0Aoutput%28text.hex%28%22Hi%22%29%29%0Aoutput%28text.from_hex%28%224869%22%29%29%0Aoutput%28text.base64_encode%28%22Pulse%22%29%29%0Aoutput%28text.base64_decode%28%22UHVsc2U%3D%22%29%29%0Aoutput%28text.url_encode%28%22a%20b%26c%22%29%29%0Aoutput%28text.url_decode%28%22a%2Bb%2526c%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>65
+B
+4869
+Hi
+UHVsc2U=
+Pulse
+a+b%26c
+a b&amp;c</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>code(text)</code></td>
+<td>The number of a character.</td>
+</tr>
+<tr>
+<td><code>character(number)</code></td>
+<td>The character for a number.</td>
+</tr>
+<tr>
+<td><code>hex(text)</code></td>
+<td>The hex digits of the text.</td>
+</tr>
+<tr>
+<td><code>from_hex(hex)</code></td>
+<td>The text for hex digits.</td>
+</tr>
+<tr>
+<td><code>base64_encode(text)</code></td>
+<td>Text turned into base64.</td>
+</tr>
+<tr>
+<td><code>base64_decode(text)</code></td>
+<td>Base64 turned back into text.</td>
+</tr>
+<tr>
+<td><code>url_encode(text)</code></td>
+<td>Text made safe for a web address.</td>
+</tr>
+<tr>
+<td><code>url_decode(text)</code></td>
+<td>The original text.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Hex</strong> — a number system with 16 digits (<code>0–9</code> and <code>a–f</code>).</li>
+  <li><strong>Base64</strong> — a way to write any data using letters, digits and two signs.</li>
+</ul>
+<h2 id="chapter-53-json-text-that-computers-share">Chapter 53. <code>json</code>: text that computers share</h2>
+<p><strong>JSON</strong> is a common way to write values as text. <code>json.encode</code> makes JSON text. <code>json.decode</code> turns JSON text back into values.</p>
+<pre class="code pulse"><code>let data = {&quot;name&quot;: &quot;Ada&quot;, &quot;age&quot;: 36}
+let saved = json.encode(data)
+output(saved)
+output(json.decode(saved)[&quot;age&quot;])
+let list_text = json.encode([1, 2, 3])
+output(list_text)
+output(json.decode(&quot;[true, null]&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=let%20data%20%3D%20%7B%22name%22%3A%20%22Ada%22%2C%20%22age%22%3A%2036%7D%0Alet%20saved%20%3D%20json.encode%28data%29%0Aoutput%28saved%29%0Aoutput%28json.decode%28saved%29%5B%22age%22%5D%29%0Alet%20list_text%20%3D%20json.encode%28%5B1%2C%202%2C%203%5D%29%0Aoutput%28list_text%29%0Aoutput%28json.decode%28%22%5Btrue%2C%20null%5D%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>{&quot;name&quot;:&quot;Ada&quot;,&quot;age&quot;:36}
+36
+[1,2,3]
+[collection: list, length=2]</code></pre>
+<p>Lists become JSON arrays, dictionaries become JSON objects, and <code>none</code> becomes <code>null</code>. A decode problem can be caught:</p>
+<pre class="code pulse"><code>try {
+    json.decode(&quot;[1, 2&quot;)
+} catch problem {
+    output(&quot;Bad JSON&quot;)
+}</code></pre>
+<p class="try"><a href="ide.html#code=try%20%7B%0A%20%20%20%20json.decode%28%22%5B1%2C%202%22%29%0A%7D%20catch%20problem%20%7B%0A%20%20%20%20output%28%22Bad%20JSON%22%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>Bad JSON</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>JSON</strong> — a text format for values, used by many programs and web sites.</li>
+</ul>
+<h2 id="chapter-54-path-names-of-files">Chapter 54. <code>path</code>: names of files</h2>
+<pre class="code pulse"><code>output(path.join(&quot;data&quot;, &quot;notes.txt&quot;))
+output(path.name(&quot;data/notes.txt&quot;))
+output(path.stem(&quot;data/notes.txt&quot;))
+output(path.extension(&quot;data/notes.txt&quot;))
+output(path.directory(&quot;data/notes.txt&quot;))
+output(path.absolute(&quot;notes.txt&quot;).length() &gt; 0)
+output(path.separator())</code></pre>
+<p class="try"><a href="ide.html#code=output%28path.join%28%22data%22%2C%20%22notes.txt%22%29%29%0Aoutput%28path.name%28%22data%2Fnotes.txt%22%29%29%0Aoutput%28path.stem%28%22data%2Fnotes.txt%22%29%29%0Aoutput%28path.extension%28%22data%2Fnotes.txt%22%29%29%0Aoutput%28path.directory%28%22data%2Fnotes.txt%22%29%29%0Aoutput%28path.absolute%28%22notes.txt%22%29.length%28%29%20%3E%200%29%0Aoutput%28path.separator%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see on Windows:</p>
+<pre class="code text"><code>data\notes.txt
+notes.txt
+notes
+.txt
+data
+true
+\</code></pre>
+<p>On Linux or macOS the separator is <code>/</code> instead of <code>\</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>join(a, b)</code></td>
+<td>Two parts joined with this computer's separator.</td>
+</tr>
+<tr>
+<td><code>name(path)</code></td>
+<td>The last part.</td>
+</tr>
+<tr>
+<td><code>stem(path)</code></td>
+<td>The last part without its extension.</td>
+</tr>
+<tr>
+<td><code>extension(path)</code></td>
+<td>The extension, with its dot.</td>
+</tr>
+<tr>
+<td><code>directory(path)</code></td>
+<td>The folder part.</td>
+</tr>
+<tr>
+<td><code>absolute(path)</code></td>
+<td>The full path.</td>
+</tr>
+<tr>
+<td><code>separator()</code></td>
+<td>This computer's path separator.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Path</strong> — the address of a file or folder.</li>
+  <li><strong>Extension</strong> — the part after the dot, such as <code>.txt</code>.</li>
+</ul>
+<h2 id="chapter-55-file-reading-and-writing">Chapter 55. <code>file</code>: reading and writing</h2>
+<pre class="code pulse"><code>file.save(&quot;notes.txt&quot;, &quot;Hello&quot;)
+output(file.exists(&quot;notes.txt&quot;))
+output(file.size(&quot;notes.txt&quot;))
+output(file.load(&quot;notes.txt&quot;))
+file.add(&quot;notes.txt&quot;, &quot; Pulse&quot;)
+output(file.load(&quot;notes.txt&quot;))
+let info = file.info(&quot;notes.txt&quot;)
+output(info[&quot;is_file&quot;], info[&quot;is_directory&quot;])
+file.remove(&quot;notes.txt&quot;)
+output(file.exists(&quot;notes.txt&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=file.save%28%22notes.txt%22%2C%20%22Hello%22%29%0Aoutput%28file.exists%28%22notes.txt%22%29%29%0Aoutput%28file.size%28%22notes.txt%22%29%29%0Aoutput%28file.load%28%22notes.txt%22%29%29%0Afile.add%28%22notes.txt%22%2C%20%22%20Pulse%22%29%0Aoutput%28file.load%28%22notes.txt%22%29%29%0Alet%20info%20%3D%20file.info%28%22notes.txt%22%29%0Aoutput%28info%5B%22is_file%22%5D%2C%20info%5B%22is_directory%22%5D%29%0Afile.remove%28%22notes.txt%22%29%0Aoutput%28file.exists%28%22notes.txt%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>true
+5
+Hello
+Hello Pulse
+true false
+false</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file.load(path)</code></td>
+<td>Reads the whole file as text.</td>
+</tr>
+<tr>
+<td><code>file.save(path, text)</code></td>
+<td>Writes text, replacing the file.</td>
+</tr>
+<tr>
+<td><code>file.add(path, text)</code></td>
+<td>Adds text to the end.</td>
+</tr>
+<tr>
+<td><code>file.exists(path)</code></td>
+<td>True when the file is there.</td>
+</tr>
+<tr>
+<td><code>file.size(path)</code></td>
+<td>Size in bytes.</td>
+</tr>
+<tr>
+<td><code>file.remove(path)</code></td>
+<td>Deletes the file.</td>
+</tr>
+<tr>
+<td><code>file.info(path)</code></td>
+<td>A dictionary of facts (see below).</td>
+</tr>
+</tbody>
+</table>
+<p><code>file.info</code> gives these keys: <code>exists</code>, <code>size</code>, <code>is_file</code>, <code>is_directory</code> and <code>modified</code> (seconds since 1970).</p>
+<p>A missing file gives an empty dictionary, not an error:</p>
+<pre class="code pulse"><code>let info = file.info(&quot;no_such_file.txt&quot;)
+output(info[&quot;exists&quot;])</code></pre>
+<p class="try"><a href="ide.html#code=let%20info%20%3D%20file.info%28%22no_such_file.txt%22%29%0Aoutput%28info%5B%22exists%22%5D%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>false</code></pre>
+<p>The old names <code>file.read</code>, <code>file.write</code> and <code>file.append</code> only work with <code>--loose</code>.</p>
+<h2 id="chapter-56-directory-folders">Chapter 56. <code>directory</code>: folders</h2>
+<pre class="code pulse"><code>directory.create(&quot;saved&quot;)
+output(file.exists(&quot;saved&quot;))
+file.save(path.join(&quot;saved&quot;, &quot;a.txt&quot;), &quot;x&quot;)
+let entries = directory.list(&quot;saved&quot;)
+output(entries.length(), entries[0])
+file.remove(path.join(&quot;saved&quot;, &quot;a.txt&quot;))
+directory.remove(&quot;saved&quot;)
+output(file.exists(&quot;saved&quot;))</code></pre>
+<p class="try"><a href="ide.html#code=directory.create%28%22saved%22%29%0Aoutput%28file.exists%28%22saved%22%29%29%0Afile.save%28path.join%28%22saved%22%2C%20%22a.txt%22%29%2C%20%22x%22%29%0Alet%20entries%20%3D%20directory.list%28%22saved%22%29%0Aoutput%28entries.length%28%29%2C%20entries%5B0%5D%29%0Afile.remove%28path.join%28%22saved%22%2C%20%22a.txt%22%29%29%0Adirectory.remove%28%22saved%22%29%0Aoutput%28file.exists%28%22saved%22%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>true
+1 a.txt
+false</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>directory.create(path)</code></td>
+<td>Makes a folder.</td>
+</tr>
+<tr>
+<td><code>directory.list(path)</code></td>
+<td>A list of the names inside.</td>
+</tr>
+<tr>
+<td><code>directory.remove(path)</code></td>
+<td>Deletes an empty folder.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="chapter-57-net-talking-to-a-web-server">Chapter 57. <code>net</code>: talking to a web server</h2>
+<p><code>net.get(url)</code> reads a page over HTTP and gives the page text.</p>
+<pre class="code text"><code>let page = net.get(&quot;http://example.com/&quot;)
+output(page.length())</code></pre>
+<p>A connection can also be opened by hand:</p>
+<pre class="code text"><code>let handle = net.connect(&quot;example.com&quot;, 80)
+net.send(handle, &quot;GET / HTTP/1.0\r\nHost: example.com\r\n\r\n&quot;)
+let reply = net.receive(handle, 4096)
+net.close(handle)
+output(reply.length() &gt; 0)</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>net.get(url)</code></td>
+<td>Reads a page. <code>http://</code> only.</td>
+</tr>
+<tr>
+<td><code>net.connect(host, port)</code></td>
+<td>Opens a connection and gives a handle.</td>
+</tr>
+<tr>
+<td><code>net.send(handle, text)</code></td>
+<td>Sends text; gives the number of bytes sent.</td>
+</tr>
+<tr>
+<td><code>net.receive(handle, limit)</code></td>
+<td>Reads up to <code>limit</code> bytes. Empty text means the other side closed.</td>
+</tr>
+<tr>
+<td><code>net.close(handle)</code></td>
+<td>Closes the connection.</td>
+</tr>
+</tbody>
+</table>
+<p>These examples need the internet, so they are shown as <code>text</code>. <code>https://</code> is not supported yet, because it needs TLS encryption. On Windows, Pulse links the network library for you.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>HTTP</strong> — the simple language of web pages.</li>
+  <li><strong>HTTPS</strong> — HTTP with encryption. Not supported in Pulse yet.</li>
+  <li><strong>Handle</strong> — a value that names an open connection.</li>
+</ul>
+<h2 id="chapter-58-random-chance">Chapter 58. <code>random</code>: chance</h2>
+<pre class="code pulse"><code>random.seed(42)
+let dice = random.integer(1, 6)
+output(dice &gt;= 1 and dice &lt;= 6)
+let chance = random.float()
+output(chance &gt;= 0.0 and chance &lt; 1.0)
+let pick = random.pick([&quot;red&quot;, &quot;green&quot;])
+output(pick == &quot;red&quot; or pick == &quot;green&quot;)
+output(random.boolean() == true or random.boolean() == false)
+let deck = [1, 2, 3]
+random.shuffle(deck)
+output(deck.length())</code></pre>
+<p class="try"><a href="ide.html#code=random.seed%2842%29%0Alet%20dice%20%3D%20random.integer%281%2C%206%29%0Aoutput%28dice%20%3E%3D%201%20and%20dice%20%3C%3D%206%29%0Alet%20chance%20%3D%20random.float%28%29%0Aoutput%28chance%20%3E%3D%200.0%20and%20chance%20%3C%201.0%29%0Alet%20pick%20%3D%20random.pick%28%5B%22red%22%2C%20%22green%22%5D%29%0Aoutput%28pick%20%3D%3D%20%22red%22%20or%20pick%20%3D%3D%20%22green%22%29%0Aoutput%28random.boolean%28%29%20%3D%3D%20true%20or%20random.boolean%28%29%20%3D%3D%20false%29%0Alet%20deck%20%3D%20%5B1%2C%202%2C%203%5D%0Arandom.shuffle%28deck%29%0Aoutput%28deck.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>true
+true
+true
+true
+3</code></pre>
+<p>The results are different each run unless you set a seed. <code>random.seed(42)</code> makes the same sequence again. This generator is for games and simulations, not for passwords.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>random.integer(min, max)</code></td>
+<td>A whole number between both bounds.</td>
+</tr>
+<tr>
+<td><code>random.float()</code></td>
+<td>A number from 0.0 up to, but not including, 1.0.</td>
+</tr>
+<tr>
+<td><code>random.float(min, max)</code></td>
+<td>A number in a range; the top is not included.</td>
+</tr>
+<tr>
+<td><code>random.pick(items)</code></td>
+<td>One item from a list, tuple, range or text.</td>
+</tr>
+<tr>
+<td><code>random.boolean()</code></td>
+<td><code>true</code> or <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>random.seed(value)</code></td>
+<td>Makes the sequence repeatable.</td>
+</tr>
+<tr>
+<td><code>random.shuffle(items)</code></td>
+<td>Shuffles a list in place.</td>
+</tr>
+</tbody>
+</table>
+<p>The old name <code>random.choice</code> only works with <code>--loose</code>.</p>
+<h2 id="chapter-59-init-runtime-settings">Chapter 59. <code>init</code>: runtime settings</h2>
+<pre class="code pulse"><code>init.gc(true)
+init.alloc(8 * 1024 * 1024)
+init.alignment(16)
+output(&quot;settings applied&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=init.gc%28true%29%0Ainit.alloc%288%20%2A%201024%20%2A%201024%29%0Ainit.alignment%2816%29%0Aoutput%28%22settings%20applied%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>settings applied</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>init.gc(true)</code></td>
+<td>Allows automatic memory cleanup. This is the normal state.</td>
+</tr>
+<tr>
+<td><code>init.gc(false)</code></td>
+<td>Stops automatic cleanup.</td>
+</tr>
+<tr>
+<td><code>init.alloc(bytes)</code></td>
+<td>Sets the largest managed memory the program may use.</td>
+</tr>
+<tr>
+<td><code>init.alignment(bytes)</code></td>
+<td>Sets the memory alignment for new allocations. It must be a power of two.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Allocation</strong> — a piece of memory given to a value.</li>
+  <li><strong>Alignment</strong> — the address boundary a value starts on.</li>
+</ul>
+<hr />
+<h1 id="part-9-memory-and-low-level-tools">Part 9: Memory and low-level tools</h1>
+<h2 id="chapter-60-addresses-where-a-value-lives">Chapter 60. Addresses: where a value lives</h2>
+<p>Every value sits somewhere in the computer's memory. An <strong>address</strong> says where.</p>
+<p>Write <code>&amp;</code> before a variable to get its address:</p>
+<pre class="code pulse"><code>let score = 10
+let address = &amp;score
+output(memory.read(address))</code></pre>
+<p class="try"><a href="ide.html#code=let%20score%20%3D%2010%0Alet%20address%20%3D%20%26score%0Aoutput%28memory.read%28address%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10</code></pre>
+<p><code>memory.read(address)</code> looks at the value at that address.</p>
+<p>You can also write <code>*address</code> to read the value:</p>
+<pre class="code pulse"><code>let score = 10
+let address = &amp;score
+output(*address)</code></pre>
+<p class="try"><a href="ide.html#code=let%20score%20%3D%2010%0Alet%20address%20%3D%20%26score%0Aoutput%28%2Aaddress%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10</code></pre>
+<p>An address has the type <code>mem</code>.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Address</strong> (or <strong>pointer</strong>) — a value that says where another value lives.</li>
+  <li><strong>Dereference</strong> — read the value at an address. Write <code>*address</code>.</li>
+</ul>
+<h2 id="chapter-61-the-memory-tools">Chapter 61. The <code>memory</code> tools</h2>
+<pre class="code pulse"><code>let score = 10
+let address = &amp;score
+memory.write(address, 42)
+output(score)
+let other = 5
+memory.copy(&amp;other, address)
+output(other)
+memory.move(&amp;other, address)
+output(other)</code></pre>
+<p class="try"><a href="ide.html#code=let%20score%20%3D%2010%0Alet%20address%20%3D%20%26score%0Amemory.write%28address%2C%2042%29%0Aoutput%28score%29%0Alet%20other%20%3D%205%0Amemory.copy%28%26other%2C%20address%29%0Aoutput%28other%29%0Amemory.move%28%26other%2C%20address%29%0Aoutput%28other%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>42
+42
+42</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>memory.read(address)</code></td>
+<td>Gives the value at the address.</td>
+</tr>
+<tr>
+<td><code>memory.write(address, value)</code></td>
+<td>Puts a new value there.</td>
+</tr>
+<tr>
+<td><code>memory.copy(destination, source)</code></td>
+<td>Copies one value.</td>
+</tr>
+<tr>
+<td><code>memory.move(destination, source)</code></td>
+<td>Copies one value (same as copy for now).</td>
+</tr>
+<tr>
+<td><code>memory.free(address)</code></td>
+<td>Marks the memory as no longer used.</td>
+</tr>
+</tbody>
+</table>
+<p><code>memory.copy</code> and <code>memory.move</code> copy one Pulse value. They are not byte-range copies.</p>
+<p>After <code>memory.free</code>, the address is no longer valid. Reading it is an error.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Free</strong> — tell the runtime that memory is no longer needed.</li>
+</ul>
+<h2 id="chapter-62-stack-and-heap-how-long-a-value-lives">Chapter 62. <code>stack</code> and <code>heap</code>: how long a value lives</h2>
+<p>Local variables live as long as their function runs. You may choose this explicitly:</p>
+<ul>
+  <li><code>let stack name = value</code> — the value dies when the function returns.</li>
+  <li><code>let heap name = value</code> — the value may live longer, if an address to it</li>
+</ul>
+<p>escapes the function.</p>
+<pre class="code pulse"><code>func make() {
+    let heap saved = 7
+    return &amp;saved
+}
+let address = make()
+output(memory.read(address))</code></pre>
+<p class="try"><a href="ide.html#code=func%20make%28%29%20%7B%0A%20%20%20%20let%20heap%20saved%20%3D%207%0A%20%20%20%20return%20%26saved%0A%7D%0Alet%20address%20%3D%20make%28%29%0Aoutput%28memory.read%28address%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>7</code></pre>
+<p>A <code>stack</code> variable dies with the function, so its address becomes invalid:</p>
+<pre class="code pulse"><code>try {
+    let address = make_bad()
+    output(memory.read(address))
+} catch problem {
+    output(&quot;that address is not valid any more&quot;)
+}
+
+func make_bad() {
+    let stack gone = 1
+    return &amp;gone
+}</code></pre>
+<p class="try"><a href="ide.html#code=try%20%7B%0A%20%20%20%20let%20address%20%3D%20make_bad%28%29%0A%20%20%20%20output%28memory.read%28address%29%29%0A%7D%20catch%20problem%20%7B%0A%20%20%20%20output%28%22that%20address%20is%20not%20valid%20any%20more%22%29%0A%7D%0A%0Afunc%20make_bad%28%29%20%7B%0A%20%20%20%20let%20stack%20gone%20%3D%201%0A%20%20%20%20return%20%26gone%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>that address is not valid any more</code></pre>
+<p>Pulse checks these addresses. A stale address gives a clear error instead of a strange crash.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Stack</strong> — memory that lives only while a function runs.</li>
+  <li><strong>Heap</strong> — memory that can live longer.</li>
+  <li><strong>Stale address</strong> — an address whose value is gone.</li>
+</ul>
+<h2 id="chapter-63-fixed-size-arrays-and-pointer-arithmetic">Chapter 63. Fixed-size arrays and pointer arithmetic</h2>
+<p>A fixed-size array has a type and an exact number of items:</p>
+<pre class="code pulse"><code>let:int32[4] samples = [10, 20, 30, 40]
+output(samples[0], samples.length())</code></pre>
+<p class="try"><a href="ide.html#code=let%3Aint32%5B4%5D%20samples%20%3D%20%5B10%2C%2020%2C%2030%2C%2040%5D%0Aoutput%28samples%5B0%5D%2C%20samples.length%28%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10 4</code></pre>
+<p>The count must match. Five items in a <code>[4]</code> array stops the program:</p>
+<pre class="code pulse-fail"><code>let:int32[4] samples = [1, 2, 3, 4, 5]
+output(samples.length())</code></pre>
+<p class="try"><a href="ide.html#code=let%3Aint32%5B4%5D%20samples%20%3D%20%5B1%2C%202%2C%203%2C%204%2C%205%5D%0Aoutput%28samples.length%28%29%29">Try this example in the IDE →</a></p>
+<pre class="code text"><code>Runtime error: fixed-size array int32[4] requires 4 item(s), but received 5.</code></pre>
+<p>An address to an item can move to the next item:</p>
+<pre class="code pulse"><code>let:int32[4] samples = [10, 20, 30, 40]
+let first = &amp;samples[0]
+output(memory.read(first))
+output(memory.read(first + 1))
+memory.write(first + 2, 99)
+output(samples[2])</code></pre>
+<p class="try"><a href="ide.html#code=let%3Aint32%5B4%5D%20samples%20%3D%20%5B10%2C%2020%2C%2030%2C%2040%5D%0Alet%20first%20%3D%20%26samples%5B0%5D%0Aoutput%28memory.read%28first%29%29%0Aoutput%28memory.read%28first%20%2B%201%29%29%0Amemory.write%28first%20%2B%202%2C%2099%29%0Aoutput%28samples%5B2%5D%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>10
+20
+99</code></pre>
+<p><code>first + 1</code> means "the next item", not "the next byte". Reads and writes are checked, so you cannot walk past the end of the array.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Pointer arithmetic</strong> — adding a number to an address to move along an array.</li>
+  <li><strong>Bounds check</strong> — a test that an index is inside the collection.</li>
+</ul>
+<h2 id="chapter-64-bitwise-operators">Chapter 64. Bitwise operators</h2>
+<p>A number is stored as bits: zeros and ones. These operators work on bits. They use 64-bit whole numbers.</p>
+<table>
+<thead>
+<tr>
+<th>Sign</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;</code></td>
+<td>Bit is 1 in both.</td>
+</tr>
+<tr>
+<td><code>|</code></td>
+<td>Bit is 1 in either.</td>
+</tr>
+<tr>
+<td><code>^</code></td>
+<td>Bit is 1 in one, but not both.</td>
+</tr>
+<tr>
+<td><code>~</code></td>
+<td>Flips every bit.</td>
+</tr>
+<tr>
+<td><code>&lt;&lt;</code></td>
+<td>Move bits left.</td>
+</tr>
+<tr>
+<td><code>&gt;&gt;</code></td>
+<td>Move bits right.</td>
+</tr>
+</tbody>
+</table>
+<pre class="code pulse"><code>let flags = 1 | 4
+output(flags)
+output(flags &amp; 4)
+output(flags ^ 1)
+output(flags &lt;&lt; 2)
+output(~flags)</code></pre>
+<p class="try"><a href="ide.html#code=let%20flags%20%3D%201%20%7C%204%0Aoutput%28flags%29%0Aoutput%28flags%20%26%204%29%0Aoutput%28flags%20%5E%201%29%0Aoutput%28flags%20%3C%3C%202%29%0Aoutput%28~flags%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>5
+4
+4
+20
+-6</code></pre>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Bitwise</strong> — working on the single bits of a number.</li>
+</ul>
+<h2 id="chapter-65-volatile-always-read-the-real-value">Chapter 65. <code>volatile</code>: always read the real value</h2>
+<p>A <code>volatile</code> variable is always read and written fresh. The compiler may not keep it in a fast place and reuse the old value.</p>
+<pre class="code pulse"><code>let volatile status = 0
+status = 1
+output(status)</code></pre>
+<p class="try"><a href="ide.html#code=let%20volatile%20status%20%3D%200%0Astatus%20%3D%201%0Aoutput%28status%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>1</code></pre>
+<p>This matters when something outside the program can change the value, such as a second thread or a hardware register. Pulse does not yet map real hardware registers.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Volatile</strong> — a value that may change without the program asking.</li>
+</ul>
+<h2 id="chapter-66-comptime-work-done-while-compiling">Chapter 66. <code>comptime</code>: work done while compiling</h2>
+<p><code>comptime(...)</code> calculates a constant while the program is built. The result is put into the program.</p>
+<pre class="code pulse"><code>const answer = comptime(6 * 7)
+output(answer)</code></pre>
+<p class="try"><a href="ide.html#code=const%20answer%20%3D%20comptime%286%20%2A%207%29%0Aoutput%28answer%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>42</code></pre>
+<p><code>comptime</code> handles constant arithmetic, comparisons and logic. It cannot read a variable or run your functions.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Compile time</strong> — the moment the compiler builds your program.</li>
+  <li><strong>Run time</strong> — the moment the program runs.</li>
+</ul>
+<h2 id="chapter-67-talking-to-c">Chapter 67. Talking to C</h2>
+<p>Pulse becomes C, so Pulse can include C. This steps outside the safe checks.</p>
+<pre class="code pulse"><code>c.include(&quot;stdio.h&quot;)
+inline_c(&quot;puts(\&quot;hello from C\&quot;);&quot;)
+output(&quot;hello from Pulse&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=c.include%28%22stdio.h%22%29%0Ainline_c%28%22puts%28%5C%22hello%20from%20C%5C%22%29%3B%22%29%0Aoutput%28%22hello%20from%20Pulse%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>hello from C
+hello from Pulse</code></pre>
+<ul>
+  <li><code>c.include("name.h")</code> adds a C header.</li>
+  <li><code>inline_c("code")</code> puts raw C statements in the program.</li>
+</ul>
+<p>Assembly works the same way, and depends on the processor:</p>
+<pre class="code pulse"><code>inline_asm(&quot;nop&quot;)
+output(&quot;after nop&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=inline_asm%28%22nop%22%29%0Aoutput%28%22after%20nop%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>after nop</code></pre>
+<p><code>nop</code> means "do nothing", so it prints nothing. Only the second line appears.</p>
+<p>If a C library is needed, add it at build time:</p>
+<pre class="code text"><code>pulse build app.pulse --link SDL2 --link freetype</code></pre>
+<p>Inline C and assembly are not checked by Pulse. A mistake there can crash the program.</p>
+<p><strong>Words to know</strong></p>
+<ul>
+  <li><strong>Inline</strong> — written directly inside the program.</li>
+  <li><strong>Assembly</strong> — the lowest-level instructions of the processor.</li>
+</ul>
+<hr />
+<h1 id="part-10-finishing-up">Part 10: Finishing up</h1>
+<h2 id="chapter-68-strict-mode-and-loose">Chapter 68. Strict mode and <code>--loose</code></h2>
+<p>Pulse is <strong>strict</strong> by default. Strict mode rejects some old forms, so every Pulse program looks the same.</p>
+<p>These forms are rejected:</p>
+<table>
+<thead>
+<tr>
+<th>Not allowed</th>
+<th>Write instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;&amp;</code></td>
+<td><code>and</code></td>
+</tr>
+<tr>
+<td><code>||</code></td>
+<td><code>or</code></td>
+</tr>
+<tr>
+<td><code>!</code></td>
+<td><code>not</code></td>
+</tr>
+<tr>
+<td><code>Player("Ada")</code></td>
+<td><code>new Player("Ada")</code></td>
+</tr>
+<tr>
+<td><code>random.choice(list)</code></td>
+<td><code>random.pick(list)</code></td>
+</tr>
+<tr>
+<td><code>file.read</code>, <code>file.write</code>, <code>file.append</code></td>
+<td><code>file.load</code>, <code>file.save</code>, <code>file.add</code></td>
+</tr>
+</tbody>
+</table>
+<p>Add <code>--loose</code> to <code>pulse build</code> or <code>pulse run</code> to allow them again:</p>
+<pre class="code text"><code>pulse run old_program.pulse --loose</code></pre>
+<p>Use <code>--loose</code> only for old code. New code should be strict.</p>
+<h2 id="chapter-69-mistakes-that-everybody-makes">Chapter 69. Mistakes that everybody makes</h2>
+<table>
+<thead>
+<tr>
+<th>You wrote</th>
+<th>The problem</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>print("hi")</code></td>
+<td>There is no <code>print</code>.</td>
+<td><code>output("hi")</code></td>
+</tr>
+<tr>
+<td><code>len(items)</code></td>
+<td>There is no <code>len</code>.</td>
+<td><code>items.length()</code></td>
+</tr>
+<tr>
+<td><code>for i in ...</code></td>
+<td>The loop word is <code>loop</code>.</td>
+<td><code>loop i in ...</code></td>
+</tr>
+<tr>
+<td><code>while x &lt; 3</code></td>
+<td>A standalone <code>while</code> does not exist.</td>
+<td><code>loop while x &lt; 3</code></td>
+</tr>
+<tr>
+<td><code>elif</code></td>
+<td>The words are <code>else if</code>.</td>
+<td><code>else if</code></td>
+</tr>
+<tr>
+<td><code>if x: ...</code></td>
+<td>Blocks use braces.</td>
+<td><code>if x { ... }</code></td>
+</tr>
+<tr>
+<td><code>continue</code></td>
+<td>The word is <code>skip</code>.</td>
+<td><code>skip</code></td>
+</tr>
+<tr>
+<td><code>raise</code></td>
+<td>The tool is <code>error</code>.</td>
+<td><code>error("text")</code></td>
+</tr>
+<tr>
+<td><code>a = 1</code> before <code>let</code></td>
+<td>A name must be introduced.</td>
+<td><code>let a = 1</code></td>
+</tr>
+<tr>
+<td><code>free(p)</code></td>
+<td>The tool group is <code>memory</code>.</td>
+<td><code>memory.free(p)</code></td>
+</tr>
+<tr>
+<td><code>x in items</code></td>
+<td>Membership is <code>contains</code>.</td>
+<td><code>items contains x</code></td>
+</tr>
+<tr>
+<td><code>=</code></td>
+<td>Use <code>==</code> to compare.</td>
+<td><code>a == b</code></td>
+</tr>
+<tr>
+<td><code>output([1, 2])</code> shows a title</td>
+<td>Lists print a summary.</td>
+<td><code>output([1, 2].join(","))</code></td>
+</tr>
+<tr>
+<td>A chain split over lines</td>
+<td>Pulse reads one line at a time.</td>
+<td>Keep the chain on one line.</td>
+</tr>
+<tr>
+<td>Changing a <code>const</code></td>
+<td>Constants cannot change.</td>
+<td>Use <code>let</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A good habit when something fails: read the message from the <strong>top</strong> line first. It often names the problem in plain words.</p>
+<h2 id="chapter-70-program-one-a-temperature-table">Chapter 70. Program one: a temperature table</h2>
+<p>This program prints a small table and uses a function and a loop.</p>
+<pre class="code pulse"><code>func to_fahrenheit(celsius) {
+    return celsius * 9 / 5 + 32
+}
+
+loop c in range(-10, 31, 10) {
+    output(f&quot;{c} C is {to_fahrenheit(c)} F&quot;)
+}</code></pre>
+<p class="try"><a href="ide.html#code=func%20to_fahrenheit%28celsius%29%20%7B%0A%20%20%20%20return%20celsius%20%2A%209%20%2F%205%20%2B%2032%0A%7D%0A%0Aloop%20c%20in%20range%28-10%2C%2031%2C%2010%29%20%7B%0A%20%20%20%20output%28f%22%7Bc%7D%20C%20is%20%7Bto_fahrenheit%28c%29%7D%20F%22%29%0A%7D">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>-10 C is 14 F
+0 C is 32 F
+10 C is 50 F
+20 C is 68 F
+30 C is 86 F</code></pre>
+<p><code>9 / 5</code> gives <code>1.8</code>, so the result is a float. Whole floats print without a point.</p>
+<h2 id="chapter-71-program-two-a-small-calculator">Chapter 71. Program two: a small calculator</h2>
+<p>This program uses a function with several branches and a dictionary of results.</p>
+<pre class="code pulse"><code>func calculate(left, sign, right) {
+    if sign == &quot;+&quot; { return left + right }
+    if sign == &quot;-&quot; { return left - right }
+    if sign == &quot;*&quot; { return left * right }
+    if sign == &quot;/&quot; {
+        if right == 0 { return &quot;cannot divide by zero&quot; }
+        return left / right
+    }
+    return &quot;unknown sign&quot;
+}
+
+let problems = [&quot;2+3&quot;, &quot;10-4&quot;, &quot;6*7&quot;, &quot;8/2&quot;, &quot;1/0&quot;]
+loop problem in problems {
+    let parts = problem.split(&quot; &quot;)
+    output(problem)
+}
+output(calculate(2, &quot;+&quot;, 3))
+output(calculate(8, &quot;/&quot;, 2))
+output(calculate(1, &quot;/&quot;, 0))</code></pre>
+<p class="try"><a href="ide.html#code=func%20calculate%28left%2C%20sign%2C%20right%29%20%7B%0A%20%20%20%20if%20sign%20%3D%3D%20%22%2B%22%20%7B%20return%20left%20%2B%20right%20%7D%0A%20%20%20%20if%20sign%20%3D%3D%20%22-%22%20%7B%20return%20left%20-%20right%20%7D%0A%20%20%20%20if%20sign%20%3D%3D%20%22%2A%22%20%7B%20return%20left%20%2A%20right%20%7D%0A%20%20%20%20if%20sign%20%3D%3D%20%22%2F%22%20%7B%0A%20%20%20%20%20%20%20%20if%20right%20%3D%3D%200%20%7B%20return%20%22cannot%20divide%20by%20zero%22%20%7D%0A%20%20%20%20%20%20%20%20return%20left%20%2F%20right%0A%20%20%20%20%7D%0A%20%20%20%20return%20%22unknown%20sign%22%0A%7D%0A%0Alet%20problems%20%3D%20%5B%222%2B3%22%2C%20%2210-4%22%2C%20%226%2A7%22%2C%20%228%2F2%22%2C%20%221%2F0%22%5D%0Aloop%20problem%20in%20problems%20%7B%0A%20%20%20%20let%20parts%20%3D%20problem.split%28%22%20%22%29%0A%20%20%20%20output%28problem%29%0A%7D%0Aoutput%28calculate%282%2C%20%22%2B%22%2C%203%29%29%0Aoutput%28calculate%288%2C%20%22%2F%22%2C%202%29%29%0Aoutput%28calculate%281%2C%20%22%2F%22%2C%200%29%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>2+3
+10-4
+6*7
+8/2
+1/0
+5
+4
+cannot divide by zero</code></pre>
+<p>The <code>split(" ")</code> line does nothing useful here; it shows that a function call may be a statement on its own.</p>
+<h2 id="chapter-72-program-three-a-small-list-of-notes">Chapter 72. Program three: a small list of notes</h2>
+<p>This program keeps notes in a file and reads them back.</p>
+<pre class="code pulse"><code>file.save(&quot;notes.txt&quot;, &quot;&quot;)
+
+func add_note(text) {
+    file.add(&quot;notes.txt&quot;, text + &quot;\n&quot;)
+}
+
+add_note(&quot;buy milk&quot;)
+add_note(&quot;learn Pulse&quot;)
+
+let lines = file.load(&quot;notes.txt&quot;).trim().split(&quot;\n&quot;)
+output(f&quot;You have {lines.length()} notes&quot;)
+loop line in lines {
+    output(&quot;-&quot;, line)
+}
+file.remove(&quot;notes.txt&quot;)</code></pre>
+<p class="try"><a href="ide.html#code=file.save%28%22notes.txt%22%2C%20%22%22%29%0A%0Afunc%20add_note%28text%29%20%7B%0A%20%20%20%20file.add%28%22notes.txt%22%2C%20text%20%2B%20%22%5Cn%22%29%0A%7D%0A%0Aadd_note%28%22buy%20milk%22%29%0Aadd_note%28%22learn%20Pulse%22%29%0A%0Alet%20lines%20%3D%20file.load%28%22notes.txt%22%29.trim%28%29.split%28%22%5Cn%22%29%0Aoutput%28f%22You%20have%20%7Blines.length%28%29%7D%20notes%22%29%0Aloop%20line%20in%20lines%20%7B%0A%20%20%20%20output%28%22-%22%2C%20line%29%0A%7D%0Afile.remove%28%22notes.txt%22%29">Try this example in the IDE →</a></p>
+<p>What you see:</p>
+<pre class="code text"><code>You have 2 notes
+- buy milk
+- learn Pulse</code></pre>
+<h2 id="chapter-73-how-a-real-program-is-made">Chapter 73. How a real program is made</h2>
+<p>A simple way to work:</p>
+<ol>
+  <li>Write the smallest program that does one thing.</li>
+  <li>Run it. If it fails, read the message and fix the first problem.</li>
+  <li>Add one small piece. Run again.</li>
+  <li>When a piece is used twice, put it in a function.</li>
+  <li>When a file is long, move parts to a module.</li>
+  <li>Keep a copy of a version that works. Then change it.</li>
+  <li>Name things by what they mean, not by what they are: <code>total_price</code>, not</li>
+</ol>
+<p><code>x</code>.</p>
+<ol>
+  <li>Add a comment only where the reason is not clear from the code.</li>
+</ol>
+<h2 id="chapter-74-quick-reference">Chapter 74. Quick reference</h2>
+<h3 id="a-program-file">A program file</h3>
+<pre class="code text"><code># comment
+let name = &quot;value&quot;
+const fixed = 1
+output(name)</code></pre>
+<h3 id="declarations">Declarations</h3>
+<table>
+<thead>
+<tr>
+<th>Write</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>let x = 5</code></td>
+<td>A variable you can change.</td>
+</tr>
+<tr>
+<td><code>const x = 5</code></td>
+<td>A value that cannot change.</td>
+</tr>
+<tr>
+<td><code>let:int4 x = 5</code></td>
+<td>A variable with a fixed type.</td>
+</tr>
+<tr>
+<td><code>let:string? x = none</code></td>
+<td>A value that may be empty.</td>
+</tr>
+<tr>
+<td><code>let:list(int4) xs = [1]</code></td>
+<td>A list of a fixed item type.</td>
+</tr>
+<tr>
+<td><code>let:dict(string, int4) d = {}</code></td>
+<td>A dictionary with typed keys and values.</td>
+</tr>
+<tr>
+<td><code>let:int32[4] a = [1, 2, 3, 4]</code></td>
+<td>A fixed-size array.</td>
+</tr>
+<tr>
+<td><code>let a, b = (1, 2)</code></td>
+<td>Two variables from one tuple.</td>
+</tr>
+<tr>
+<td><code>x, y = y, x</code></td>
+<td>Swap two values.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="values">Values</h3>
+<table>
+<thead>
+<tr>
+<th>Write</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>42</code>, <code>-7</code>, <code>2 ** 100</code></td>
+<td><code>integer</code></td>
+</tr>
+<tr>
+<td><code>1.5</code>, <code>2.0</code></td>
+<td><code>float</code></td>
+</tr>
+<tr>
+<td><code>true</code>, <code>false</code></td>
+<td><code>bool</code></td>
+</tr>
+<tr>
+<td><code>"text"</code>, <code>'text'</code></td>
+<td><code>string</code></td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td><code>none</code></td>
+</tr>
+<tr>
+<td><code>[1, 2]</code></td>
+<td><code>list</code></td>
+</tr>
+<tr>
+<td><code>(1, 2)</code></td>
+<td><code>tuple</code></td>
+</tr>
+<tr>
+<td><code>{"a": 1}</code></td>
+<td><code>dict</code></td>
+</tr>
+<tr>
+<td><code>set{1, 2}</code></td>
+<td>set</td>
+</tr>
+<tr>
+<td><code>&amp;x</code></td>
+<td><code>mem</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="operators-most-binding-first">Operators, most binding first</h3>
+<ol>
+  <li><code>**</code></li>
+  <li><code>*</code>, <code>/</code>, <code>//</code>, <code>%</code></li>
+  <li><code>+</code>, <code>-</code></li>
+  <li><code>&lt;&lt;</code>, <code>&gt;&gt;</code></li>
+  <li><code>&amp;</code></li>
+  <li><code>^</code></li>
+  <li><code>\|</code></li>
+  <li>comparisons: <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>contains</code></li>
+  <li><code>not</code></li>
+  <li><code>and</code></li>
+  <li><code>or</code></li>
+</ol>
+<p>Use brackets when the order is not obvious.</p>
+<h3 id="statements">Statements</h3>
+<table>
+<thead>
+<tr>
+<th>Write</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>if c { } else if c { } else { }</code></td>
+<td>Chooses a block.</td>
+</tr>
+<tr>
+<td><code>if c =&gt; name { }</code></td>
+<td>Keeps the answer in <code>name</code>.</td>
+</tr>
+<tr>
+<td><code>loop x in items { }</code></td>
+<td>Repeats for each item.</td>
+</tr>
+<tr>
+<td><code>loop while c { }</code></td>
+<td>Repeats while true.</td>
+</tr>
+<tr>
+<td><code>range(a, b, step)</code></td>
+<td>A line of numbers.</td>
+</tr>
+<tr>
+<td><code>break</code></td>
+<td>Leaves the loop.</td>
+</tr>
+<tr>
+<td><code>skip</code></td>
+<td>Next turn.</td>
+</tr>
+<tr>
+<td><code>func name(a, b = 1) { }</code></td>
+<td>A function.</td>
+</tr>
+<tr>
+<td><code>return value</code></td>
+<td>Gives a value back.</td>
+</tr>
+<tr>
+<td><code>defer { }</code></td>
+<td>Runs at function end.</td>
+</tr>
+<tr>
+<td><code>match value { case p { } default { } }</code></td>
+<td>Chooses by pattern.</td>
+</tr>
+<tr>
+<td><code>try { } catch e { } finally { }</code></td>
+<td>Handles errors.</td>
+</tr>
+<tr>
+<td><code>error("text")</code></td>
+<td>Raises an error.</td>
+</tr>
+<tr>
+<td><code>use file -&gt; name</code></td>
+<td>Uses another file.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-most-used-tools">The most used tools</h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Print</td>
+<td><code>output(...)</code></td>
+</tr>
+<tr>
+<td>Read a line</td>
+<td><code>input()</code>, <code>input.integer()</code>, <code>input.float()</code>, <code>input.boolean()</code></td>
+</tr>
+<tr>
+<td>Length</td>
+<td><code>.length()</code></td>
+</tr>
+<tr>
+<td>Text of a value</td>
+<td><code>.to_string()</code>, <code>.convert("string")</code></td>
+</tr>
+<tr>
+<td>Join a list</td>
+<td><code>list.join(",")</code></td>
+</tr>
+<tr>
+<td>Number in text</td>
+<td><code>.to_integer()</code>, <code>.to_float()</code></td>
+</tr>
+<tr>
+<td>Change type</td>
+<td><code>.convert("type")</code></td>
+</tr>
+<tr>
+<td>A square root</td>
+<td><code>math.sqrt(x)</code></td>
+</tr>
+<tr>
+<td>A random number</td>
+<td><code>random.integer(1, 6)</code></td>
+</tr>
+<tr>
+<td>Read a file</td>
+<td><code>file.load(name)</code></td>
+</tr>
+<tr>
+<td>Save a file</td>
+<td><code>file.save(name, text)</code></td>
+</tr>
+<tr>
+<td>A full path</td>
+<td><code>path.absolute(name)</code></td>
+</tr>
+<tr>
+<td>Pause</td>
+<td><code>time.sleep(0.5)</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="chapter-75-word-list">Chapter 75. Word list</h2>
+<ul>
+  <li><strong>Address</strong> — a value that says where another value lives.</li>
+  <li><strong>Alias</strong> — a short name for a module.</li>
+  <li><strong>Argument</strong> — a value given to a function call.</li>
+  <li><strong>Array</strong> — a list with a fixed type and a fixed count.</li>
+  <li><strong>Bit</strong> — one zero or one one.</li>
+  <li><strong>Block</strong> — orders inside braces.</li>
+  <li><strong>Boolean</strong> (<code>bool</code>) — <code>true</code> or <code>false</code>.</li>
+  <li><strong>Byte</strong> — a group of 8 bits.</li>
+  <li><strong>Call</strong> — run a function.</li>
+  <li><strong>Class</strong> — a plan for objects.</li>
+  <li><strong>Comment</strong> — a note for people. Starts with <code>#</code>.</li>
+  <li><strong>Compiler</strong> — the program that turns Pulse text into a program.</li>
+  <li><strong>Condition</strong> — a yes/no question.</li>
+  <li><strong>Constant</strong> — a value that cannot change.</li>
+  <li><strong>Constraint</strong> — a rule about allowed types in a generic function.</li>
+  <li><strong>Defer</strong> — run a block when the function ends.</li>
+  <li><strong>Dictionary</strong> — a group of key–value pairs.</li>
+  <li><strong>Enum</strong> — a fixed set of names for whole numbers.</li>
+  <li><strong>Error</strong> — a problem that stops the program.</li>
+  <li><strong>Expression</strong> — a piece of code that produces a value.</li>
+  <li><strong>Field</strong> — a value inside an object.</li>
+  <li><strong>Float</strong> — a number with a decimal point.</li>
+  <li><strong>Function</strong> — a named group of orders.</li>
+  <li><strong>Generator</strong> — a function that gives values one at a time.</li>
+  <li><strong>Generic</strong> — a function that works with many types.</li>
+  <li><strong>Global</strong> — made at the top level of a file.</li>
+  <li><strong>Heap</strong> — memory that can outlive a function.</li>
+  <li><strong>Index</strong> — a position in a collection. The first is 0.</li>
+  <li><strong>Integer</strong> — a whole number.</li>
+  <li><strong>Iterator</strong> — a value that gives items one at a time.</li>
+  <li><strong>JSON</strong> — a text format for values.</li>
+  <li><strong>Key</strong> — the name used to find a value in a dictionary.</li>
+  <li><strong>Lambda</strong> — a small function without a name.</li>
+  <li><strong>Lazy</strong> — work done only when needed.</li>
+  <li><strong>List</strong> — an ordered group of values.</li>
+  <li><strong>Local</strong> — made inside a function.</li>
+  <li><strong>Loop</strong> — a block that repeats.</li>
+  <li><strong>Method</strong> — a tool that belongs to a value.</li>
+  <li><strong>Module</strong> — a Pulse file used by another file.</li>
+  <li><strong>Object</strong> — one thing made from a class.</li>
+  <li><strong>Parameter</strong> — a name in a function header.</li>
+  <li><strong>Pointer</strong> — another word for an address.</li>
+  <li><strong>Program</strong> — a list of orders for a computer.</li>
+  <li><strong>Recursion</strong> — a function that calls itself.</li>
+  <li><strong>Return</strong> — give a value back from a function.</li>
+  <li><strong>Scope</strong> — where a name can be seen.</li>
+  <li><strong>Set</strong> — a group with no repeated values.</li>
+  <li><strong>Slice</strong> — a part of a list or text.</li>
+  <li><strong>Stack</strong> — memory that follows a function's life.</li>
+  <li><strong>Statement</strong> — one complete order.</li>
+  <li><strong>Static method</strong> — a method called on the class, not an object.</li>
+  <li><strong>String</strong> — text.</li>
+  <li><strong>Struct</strong> — a record with named fields.</li>
+  <li><strong>Terminal</strong> — the window where you type commands.</li>
+  <li><strong>Tuple</strong> — a fixed group of values.</li>
+  <li><strong>Type</strong> — the kind of a value.</li>
+  <li><strong>Union</strong> — a value with one active named member.</li>
+  <li><strong>Value</strong> — one piece of information.</li>
+  <li><strong>Variable</strong> — a named box that holds a value.</li>
+  <li><strong>Variadic</strong> — takes any number of arguments.</li>
+  <li><strong>Volatile</strong> — a value that may change by itself.</li>
+  <li><strong>Yield</strong> — give one value from a generator.</li>
+</ul>
+<h2 id="chapter-76-what-pulse-cannot-do-yet">Chapter 76. What Pulse cannot do yet</h2>
+<p>Be honest with yourself about the edges of the language:</p>
+<ul>
+  <li>No inheritance, interfaces or traits for classes.</li>
+  <li>No generic classes or structs. No custom constraints beyond <code>numeric</code>,</li>
+</ul>
+<p><code>integer</code> and <code>comparable</code>.</p>
+<ul>
+  <li>No typed <code>catch</code> clauses and no custom error classes.</li>
+  <li>Structs and unions are managed values, not C-compatible binary layouts.</li>
+  <li>Pointers are checked Pulse addresses, not any operating-system address.</li>
+  <li><code>memory.copy</code> and <code>memory.move</code> copy one value, not a byte range.</li>
+  <li><code>volatile</code> does not map hardware registers.</li>
+  <li><code>comptime</code> is a constant calculator, not a full compile-time language.</li>
+  <li>No threads, no <code>async</code>, no SIMD.</li>
+  <li>The <code>@</code> operator is reserved for a future matrix type and gives an error.</li>
+  <li><code>https://</code> is not supported by <code>net.get</code>.</li>
+  <li>No package manager and no formatter yet.</li>
+  <li>Slices, sets and methods work on values, but there are no byte buffers.</li>
+</ul>
+<p>When a program needs one of these, use inline C or a different language.</p>
+<h2 id="chapter-77-one-windows-detail">Chapter 77. One Windows detail</h2>
+<p>A Pulse program is a normal Windows console program. If you double-click a <code>.exe</code> file in File Explorer, Windows would close the window the moment the program ends, and you would not see the output. Pulse notices this case and waits for Enter before closing.</p>
+<p>A program started from a terminal (<code>pulse run</code>, Command Prompt, PowerShell) does not wait. It ends and gives the prompt back.</p>
+<h2 id="chapter-78-where-to-go-next">Chapter 78. Where to go next</h2>
+<ul>
+  <li><code>examples/</code> in the Pulse folder has working programs. Run them:</li>
+</ul>
+<p><code>pulse run examples/core_features.pulse</code>.</p>
+<ul>
+  <li><code>LANGUAGE_REFERENCE.md</code> is the exact technical description.</li>
+  <li><code>BEGINNER_GUIDE.md</code> is a shorter course.</li>
+  <li><code>CHANGELOG.md</code> lists what changed in each version.</li>
+</ul>
+<p>Now write a program for yourself. Start small. Run it often. Read the messages. That is the whole method.</p>
+<hr />
+<h2 id="chapter-79-how-this-book-was-checked">Chapter 79. How this book was checked</h2>
+<p>Every example in this book was built with the real compiler and run. Each <code>What you see</code> block is the true output of the program above it, on Windows with GCC. Two kinds of block are checked in a different way:</p>
+<ul>
+  <li><code>pulse-error</code> blocks must fail to build, with the message shown.</li>
+  <li><code>pulse-fail</code> blocks must build, then stop when they run, with the message</li>
+</ul>
+<p>shown.</p>
+<p>Output that depends on the machine (paths, folder listings, random values, time) is shown as it appeared on the test machine, or reduced to a yes/no answer.</p>
+<p><em>End of the Pulse Book.</em></p>
+<p class="back"><a href="#contents">Back to contents</a></p>
+</article></main></body></html>
