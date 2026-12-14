@@ -5,12 +5,14 @@
  * preview runs most of the language that the book teaches, so you can try
  * examples without installing anything.
  *
- * Not supported here: match, generators (yield), modules other than `ml`,
+ * Not supported here: match, generators (yield), modules that need a file,
  * memory and pointer tools, file/directory/net tools, operator overloading.
  *
- * The ml library runs here too. Pass its text in:
+ * `use` works for the built-in groups (`use math -> m`) and for any module
+ * whose text you pass in:
  *   Pulse.run(code, { libraries: { ml: "..." } })
- * site/ml.pulse.js holds that text, copied from lib/ml.pulse.
+ * site/libraries.js holds the text of every library in lib/, copied there by
+ * tools/sync_site_libraries.py. A module may use another module.
  *
  * Run in a browser:  <script src="pulse.js"></script> then Pulse.run(code)
  * Run in Node:       const Pulse = require("./pulse.js")
@@ -360,11 +362,15 @@
               `match ${NOT_IN_PREVIEW}. Build your program with the real Pulse compiler.`,
               token.line
             );
-          case "use":
+          case "use": {
+            const next = this.peek(1);
+            const moduleName = next && next.value ? next.value : "that name";
             throw new PulseError(
-              `use ${NOT_IN_PREVIEW}. Modules need the real Pulse compiler.`,
+              `The module '${moduleName}' ${NOT_IN_PREVIEW}. The preview has no files. ` +
+                "Use math, use time, or one of the libraries in lib/. The real Pulse compiler reads module files.",
               token.line
             );
+          }
           case "defer":
             this.pos += 1;
             return { type: "defer", body: this.block() };
@@ -2904,8 +2910,16 @@
   let currentInterpreter = null;
 
   /* ------------------------------------------------------------------ */
-  /* Library modules (the ml library)                                   */
+  /* Library modules: use <name> -> <alias>                             */
   /* ------------------------------------------------------------------ */
+
+  // Groups built into the runtime. `use math -> m` only gives the group a
+  // second name, so `m.sqrt(4)` becomes `math.sqrt(4)`.
+  const MODULE_GROUPS = new Set(["math", "time"]);
+
+  // One line: `use ml -> nn`, with an optional semicolon or comment.
+  const USE_LINE =
+    /^\s*use\s+([A-Za-z_]\w*)\s*->\s*([A-Za-z_]\w*)\s*;?\s*(?:#.*)?$/;
 
   // Walk the code word by word. Plain strings and comments pass through
   // unchanged, so a text such as "kind": "dense" keeps its letters.
@@ -2986,27 +3000,27 @@
     return out;
   }
 
-  // Every function of the library gets the alias in front of its name, and so
-  // does every call inside the library that uses one of those functions.
-  function namespaceLibrary(body, alias) {
+  // Every function of a module gets the prefix in front of its name, and so
+  // does every call inside the module that uses one of those functions.
+  function namespaceLibrary(body, prefix) {
     const names = new Set();
     const pattern = /^func\s+([A-Za-z_]\w*)/gm;
     let found;
     while ((found = pattern.exec(body)) !== null) names.add(found[1]);
     return rewriteCode(body, function (word, end) {
-      return { text: names.has(word) ? alias + "_" + word : word, next: end };
+      return { text: names.has(word) ? prefix + "_" + word : word, next: end };
     });
   }
 
   // The preview shows the value of a bare call to a user function. Real Pulse
   // does not, and library code makes many such calls. Give each of them a
   // place to land instead, so the screen stays clean.
-  function quietBareCalls(body, alias) {
+  function quietBareCalls(body, prefix) {
     const lines = body.split("\n");
     const out = [];
     for (const line of lines) {
       const match = /^(\s*)([A-Za-z_]\w*)\(([\s\S]*)\)$/.exec(line);
-      if (match && match[2].indexOf(alias + "_") === 0) {
+      if (match && match[2].indexOf(prefix + "_") === 0) {
         out.push(match[1] + "__pulse_ignored = " + match[2] + "(" + match[3] + ")");
       } else {
         out.push(line);
@@ -3015,56 +3029,124 @@
     return out.join("\n");
   }
 
-  // In the program, `nn.dense(...)` becomes `nn_dense(...)`.
-  function namespaceCalls(source, alias) {
+  // In a program, `nn.dense(...)` becomes `nn_dense(...)`.
+  // Inside a module, `u.twice(...)` becomes `<prefix>_u_twice(...)`.
+  function namespaceCalls(source, alias, prefix) {
+    const head = prefix || alias;
     return rewriteCode(source, function (word, end, code) {
-      if (word === alias) {
-        let dot = end;
-        while (dot < code.length && code[dot] === " ") dot += 1;
-        if (code[dot] === ".") {
-          dot += 1;
-          while (dot < code.length && code[dot] === " ") dot += 1;
-          if (dot < code.length && /[A-Za-z_]/.test(code[dot])) {
-            let member = code[dot];
-            let after = dot + 1;
-            while (after < code.length && /[A-Za-z0-9_]/.test(code[after])) {
-              member += code[after];
-              after += 1;
-            }
-            return { text: alias + "_" + member, next: after };
-          }
-        }
+      if (word !== alias) return { text: word, next: end };
+      let dot = end;
+      while (dot < code.length && code[dot] === " ") dot += 1;
+      if (code[dot] !== ".") return { text: word, next: end };
+      dot += 1;
+      while (dot < code.length && code[dot] === " ") dot += 1;
+      if (dot >= code.length || !/[A-Za-z_]/.test(code[dot])) {
+        return { text: word, next: end };
       }
-      return { text: word, next: end };
+      let member = code[dot];
+      let after = dot + 1;
+      while (after < code.length && /[A-Za-z0-9_]/.test(code[after])) {
+        member += code[after];
+        after += 1;
+      }
+      return { text: head + "_" + member, next: after };
     });
   }
 
-  // Replace each `use <name> -> <alias>` line with the library itself.
-  // A library that is not in `libraries` is left alone, so the parser can
-  // report it.
+  // `use math -> m` gives a built-in group a second name, so `m.sqrt(4)`
+  // becomes `math.sqrt(4)`.
+  function renameGroup(source, alias, group) {
+    return rewriteCode(source, function (word, end, code) {
+      if (word !== alias) return { text: word, next: end };
+      let at = end;
+      while (at < code.length && code[at] === " ") at += 1;
+      if (code[at] !== ".") return { text: word, next: end };
+      return { text: group, next: at };
+    });
+  }
+
+  // Expand one module: its own `use` lines first, then its function names.
+  // A module that this module uses is placed before it, and its names keep
+  // both aliases, so two modules cannot clash. `stack` stops circular use.
+  function expandModule(name, prefix, libraries, stack) {
+    const body = String(libraries[name]);
+    const kept = [];
+    const parts = [];
+    const renames = [];
+    for (const line of body.split(/\r?\n/)) {
+      const match = USE_LINE.exec(line);
+      if (!match) {
+        kept.push(line);
+        continue;
+      }
+      const innerName = match[1];
+      const innerAlias = match[2];
+      kept.push("");
+      if (MODULE_GROUPS.has(innerName)) {
+        renames.push([innerAlias, innerName, true]);
+      } else if (Object.prototype.hasOwnProperty.call(libraries, innerName)) {
+        if (stack.indexOf(innerName) === -1) {
+          parts.push(
+            expandModule(
+              innerName,
+              prefix + "_" + innerAlias,
+              libraries,
+              stack.concat([innerName])
+            )
+          );
+          renames.push([innerAlias, prefix + "_" + innerAlias, false]);
+        }
+      } else {
+        // Leave the line: the parser reports the missing module.
+        kept[kept.length - 1] = line;
+      }
+    }
+    let text = kept.join("\n");
+    for (const [innerAlias, target, isGroup] of renames) {
+      text = isGroup
+        ? renameGroup(text, innerAlias, target)
+        : namespaceCalls(text, innerAlias, target);
+    }
+    text = quietBareCalls(namespaceLibrary(text, prefix), prefix);
+    return parts.concat([text]).join("\n\n");
+  }
+
+  // Replace each `use <name> -> <alias>` line with the module itself.
+  // Built-in groups get a second name. A name that is not available is left
+  // alone, so the parser can report it.
   function expandLibraries(source, libraries) {
     const text = String(source);
-    if (!libraries) return text;
-    const lines = text.split(/\r?\n/);
-    const wanted = [];
+    const libs = libraries || {};
     const kept = [];
-    for (const line of lines) {
-      const match = /^\s*use\s+([A-Za-z_]\w*)\s*->\s*([A-Za-z_]\w*)\s*;?\s*(?:#.*)?$/.exec(line);
-      if (match && Object.prototype.hasOwnProperty.call(libraries, match[1])) {
-        wanted.push([match[1], match[2]]);
+    const parts = [];
+    const renames = [];
+    for (const line of text.split(/\r?\n/)) {
+      const match = USE_LINE.exec(line);
+      if (!match) {
+        kept.push(line);
+        continue;
+      }
+      const name = match[1];
+      const alias = match[2];
+      if (MODULE_GROUPS.has(name)) {
         kept.push("");
+        renames.push([alias, name, true]);
+      } else if (Object.prototype.hasOwnProperty.call(libs, name)) {
+        kept.push("");
+        parts.push(expandModule(name, alias, libs, [name]));
+        renames.push([alias, alias, false]);
       } else {
         kept.push(line);
       }
     }
-    if (wanted.length === 0) return text;
+    if (parts.length === 0 && renames.length === 0) return text;
     let program = kept.join("\n");
-    const bodies = [];
-    for (const [name, alias] of wanted) {
-      bodies.push(quietBareCalls(namespaceLibrary(libraries[name], alias), alias));
-      program = namespaceCalls(program, alias);
+    for (const [alias, target, isGroup] of renames) {
+      program = isGroup
+        ? renameGroup(program, alias, target)
+        : namespaceCalls(program, alias, target);
     }
-    return "let __pulse_ignored = 0\n" + bodies.join("\n\n") + "\n\n" + program;
+    return "let __pulse_ignored = 0\n" + parts.join("\n\n") + "\n\n" + program;
   }
 
   /* ------------------------------------------------------------------ */
@@ -3099,7 +3181,7 @@
     unsupported: [
       "match",
       "generators (yield)",
-      "modules (use), except the ml library",
+      "modules that need a file (use math and use time work, and the libraries in lib/ are included)",
       "memory and pointer tools",
       "file, directory and net tools",
       "operator overloading",

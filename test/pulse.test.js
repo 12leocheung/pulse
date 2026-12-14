@@ -26,7 +26,7 @@ test("output and values", () => {
 });
 
 test("the ml library runs as a module", () => {
-  const libraries = require("../ml.pulse.js");
+  const libraries = require("../libraries.js");
   const run = (source) => {
     const result = Pulse.run(source, { libraries });
     assert.equal(result.error, null, `unexpected error: ${result.error}`);
@@ -52,6 +52,27 @@ test("the ml library runs as a module", () => {
     ].join("\n")),
     "40\ntrue"
   );
+});
+
+test("modules: an alias for math and time", () => {
+  assert.equal(outputOf("use math -> m\noutput(m.sqrt(81), m.floor(3.7))\noutput(math.sqrt(81))"), "9 3\n9");
+  assert.equal(outputOf("use time -> t\noutput(t.now() > 1600000000)"), "true");
+});
+
+test("modules: any library text, and a library that uses another", () => {
+  const libraries = {
+    util: "func twice(x) {\n    return x * 2\n}",
+    logic: "use util -> u\n\nfunc quad(x) {\n    return u.twice(u.twice(x))\n}",
+  };
+  const run = (source) => {
+    const result = Pulse.run(source, { libraries });
+    assert.equal(result.error, null, `unexpected error: ${result.error}`);
+    return result.output.join("\n");
+  };
+
+  assert.equal(run("use util -> u\noutput(u.twice(21))"), "42");
+  assert.equal(run("use logic -> lg\noutput(lg.quad(2))"), "8");
+  assert.equal(run("use logic -> lg\nuse util -> u\noutput(lg.quad(3), u.twice(5))"), "12 10");
 });
 
 test("numbers", () => {
@@ -236,8 +257,7 @@ test("tool groups", () => {
 
 test("preview limits give clear messages", () => {
   assert.match(errorOf("match 1 {\n case 1 { output(1) }\n}"), /not supported in the browser preview/);
-  assert.match(errorOf('use helpers -> h'), /not supported in the browser preview/);
-  assert.match(errorOf('use math -> m'), /not supported in the browser preview/);
+  assert.match(errorOf('use helpers -> h'), /The module 'helpers' is not supported in the browser preview/);
   assert.match(errorOf('file.save("a.txt", "x")'), /not supported in the browser preview/);
   assert.match(errorOf("print(\"hi\")"), /Unknown (function|variable) 'print'/);
 });
