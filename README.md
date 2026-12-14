@@ -8,9 +8,10 @@ The Pulse book and a small Pulse IDE that runs in the browser.
 
 | File | What it is |
 |---|---|
-| `index.html` | The Pulse Book: 79 chapters, from the first line to memory addresses. |
+| `index.html` | The Pulse Book: 80 chapters, from the first line to memory addresses. |
 | `ide.html` | A browser editor for Pulse. Run examples without installing anything. |
 | `pulse.js` | A small Pulse interpreter for the browser, used by the IDE. |
+| `ml.pulse.js` | The `ml` library for the preview. Copied from `lib/ml.pulse`. |
 | `PULSE_BOOK.md` | The book as Markdown text. |
 | `test/pulse.test.js` | Tests for `pulse.js`. Run with `node --test test/pulse.test.js`. |
 
@@ -32,11 +33,23 @@ The preview does not support:
 
 - `match` patterns
 - generators (`yield`)
-- modules (`use`)
+- modules (`use`), except `ml`
 - pointers, `memory.*`, `stack` and `heap`
 - `file`, `directory` and `net` tools
 - operator overloading
 - integers larger than 2<sup>53</sup>
+
+## Machine learning in the preview
+
+The IDE can run `use ml -> nn` with small models. The page loads
+`ml.pulse.js`, which holds the text of `lib/ml.pulse`, so the IDE needs no
+server. Large models are slow here: the real compiler is much faster.
+
+After you change `lib/ml.pulse`, copy it again:
+
+```
+python tools/sync_site_library.py
+```
 
 ## Run the site on your computer
 

@@ -5,8 +5,12 @@
  * preview runs most of the language that the book teaches, so you can try
  * examples without installing anything.
  *
- * Not supported here: match, generators (yield), modules (use), memory and
- * pointer tools, file/directory/net tools, operator overloading.
+ * Not supported here: match, generators (yield), modules other than `ml`,
+ * memory and pointer tools, file/directory/net tools, operator overloading.
+ *
+ * The ml library runs here too. Pass its text in:
+ *   Pulse.run(code, { libraries: { ml: "..." } })
+ * site/ml.pulse.js holds that text, copied from lib/ml.pulse.
  *
  * Run in a browser:  <script src="pulse.js"></script> then Pulse.run(code)
  * Run in Node:       const Pulse = require("./pulse.js")
@@ -1872,7 +1876,10 @@
       if (node.callee.type === "member") {
         // math.sqrt(...) and the other tool groups.
         const object = node.callee.object;
-        if (object.type === "variable" && NAMESPACES.has(object.name)) {
+        // A local variable wins over a tool group, as it does in real Pulse.
+        // The ml library has a parameter called `net`, and `net` is also the
+        // name of the network tool group.
+        if (object.type === "variable" && NAMESPACES.has(object.name) && !env.has(object.name)) {
           return this.namespaceCall(`${object.name}.${node.callee.name}`, node.args.map(
             (arg) => ({ name: arg.name, value: this.evaluate(arg.value, env) })
           ), node.line);
@@ -1905,7 +1912,11 @@
           return this.invokeStatic(receiver, method, args, node.line);
         }
 
-        return this.builtinMethod(receiver, name, args, node.line);
+        const answer = this.builtinMethod(receiver, name, args, node.line);
+        // A built-in method does not count as the statement's own call, so
+        // items.append(work(x)) stays quiet.
+        this.lastCallWasUser = false;
+        return answer;
       }
 
       // Function-style names: output(...), math.sqrt(...), f(...)
@@ -1993,6 +2004,7 @@
     outputCall(args) {
       const text = args.map((arg) => displayText(arg.value)).join(" ");
       this.output.push(text);
+      this.lastCallWasUser = false;
       return null;
     }
 
@@ -2141,12 +2153,13 @@
       if (group === "random") return randomCall(this.random, member, values, line);
       if (group === "time") {
         if (member === "now") return Math.floor(Date.now() / 1000);
+        if (member === "milliseconds") return Date.now();
         if (member === "clock") {
           return (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
         }
-        if (member === "sleep") {
+        if (member === "wait") {
           throw new PulseError(
-            `time.sleep ${NOT_IN_PREVIEW}; it would freeze the page.`,
+            `time.${member} ${NOT_IN_PREVIEW}; it would freeze the page.`,
             line
           );
         }
@@ -2891,13 +2904,178 @@
   let currentInterpreter = null;
 
   /* ------------------------------------------------------------------ */
+  /* Library modules (the ml library)                                   */
+  /* ------------------------------------------------------------------ */
+
+  // Walk the code word by word. Plain strings and comments pass through
+  // unchanged, so a text such as "kind": "dense" keeps its letters.
+  // The {..} parts of an f-string are code, so they are walked too.
+  function rewriteCode(text, handleWord) {
+    const source = String(text);
+    let out = "";
+    let i = 0;
+    while (i < source.length) {
+      const ch = source[i];
+      if (ch === '"' || ch === "'") {
+        const quote = ch;
+        const before = out.length > 1 ? out[out.length - 2] : "";
+        const isFormat = out[out.length - 1] === "f" && !/[A-Za-z0-9_]/.test(before);
+        out += quote;
+        i += 1;
+        let depth = 0;
+        while (i < source.length) {
+          const inner = source[i];
+          if (inner === "\\" && i + 1 < source.length) {
+            out += inner + source[i + 1];
+            i += 2;
+            continue;
+          }
+          if (isFormat && depth === 0 && inner === "{") {
+            if (source[i + 1] === "{") {
+              out += "{{";
+              i += 2;
+              continue;
+            }
+            depth = 1;
+            i += 1;
+            let inside = "";
+            while (i < source.length && depth > 0) {
+              const piece = source[i];
+              if (piece === "{") depth += 1;
+              if (piece === "}") {
+                depth -= 1;
+                if (depth === 0) {
+                  i += 1;
+                  break;
+                }
+              }
+              inside += piece;
+              i += 1;
+            }
+            out += "{" + rewriteCode(inside, handleWord) + "}";
+            continue;
+          }
+          out += inner;
+          i += 1;
+          if (inner === quote) break;
+        }
+        continue;
+      }
+      if (ch === "#") {
+        while (i < source.length && source[i] !== "\n") {
+          out += source[i];
+          i += 1;
+        }
+        continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        let word = ch;
+        let end = i + 1;
+        while (end < source.length && /[A-Za-z0-9_]/.test(source[end])) {
+          word += source[end];
+          end += 1;
+        }
+        const answer = handleWord(word, end, source);
+        out += answer.text;
+        i = answer.next;
+        continue;
+      }
+      out += ch;
+      i += 1;
+    }
+    return out;
+  }
+
+  // Every function of the library gets the alias in front of its name, and so
+  // does every call inside the library that uses one of those functions.
+  function namespaceLibrary(body, alias) {
+    const names = new Set();
+    const pattern = /^func\s+([A-Za-z_]\w*)/gm;
+    let found;
+    while ((found = pattern.exec(body)) !== null) names.add(found[1]);
+    return rewriteCode(body, function (word, end) {
+      return { text: names.has(word) ? alias + "_" + word : word, next: end };
+    });
+  }
+
+  // The preview shows the value of a bare call to a user function. Real Pulse
+  // does not, and library code makes many such calls. Give each of them a
+  // place to land instead, so the screen stays clean.
+  function quietBareCalls(body, alias) {
+    const lines = body.split("\n");
+    const out = [];
+    for (const line of lines) {
+      const match = /^(\s*)([A-Za-z_]\w*)\(([\s\S]*)\)$/.exec(line);
+      if (match && match[2].indexOf(alias + "_") === 0) {
+        out.push(match[1] + "__pulse_ignored = " + match[2] + "(" + match[3] + ")");
+      } else {
+        out.push(line);
+      }
+    }
+    return out.join("\n");
+  }
+
+  // In the program, `nn.dense(...)` becomes `nn_dense(...)`.
+  function namespaceCalls(source, alias) {
+    return rewriteCode(source, function (word, end, code) {
+      if (word === alias) {
+        let dot = end;
+        while (dot < code.length && code[dot] === " ") dot += 1;
+        if (code[dot] === ".") {
+          dot += 1;
+          while (dot < code.length && code[dot] === " ") dot += 1;
+          if (dot < code.length && /[A-Za-z_]/.test(code[dot])) {
+            let member = code[dot];
+            let after = dot + 1;
+            while (after < code.length && /[A-Za-z0-9_]/.test(code[after])) {
+              member += code[after];
+              after += 1;
+            }
+            return { text: alias + "_" + member, next: after };
+          }
+        }
+      }
+      return { text: word, next: end };
+    });
+  }
+
+  // Replace each `use <name> -> <alias>` line with the library itself.
+  // A library that is not in `libraries` is left alone, so the parser can
+  // report it.
+  function expandLibraries(source, libraries) {
+    const text = String(source);
+    if (!libraries) return text;
+    const lines = text.split(/\r?\n/);
+    const wanted = [];
+    const kept = [];
+    for (const line of lines) {
+      const match = /^\s*use\s+([A-Za-z_]\w*)\s*->\s*([A-Za-z_]\w*)\s*;?\s*(?:#.*)?$/.exec(line);
+      if (match && Object.prototype.hasOwnProperty.call(libraries, match[1])) {
+        wanted.push([match[1], match[2]]);
+        kept.push("");
+      } else {
+        kept.push(line);
+      }
+    }
+    if (wanted.length === 0) return text;
+    let program = kept.join("\n");
+    const bodies = [];
+    for (const [name, alias] of wanted) {
+      bodies.push(quietBareCalls(namespaceLibrary(libraries[name], alias), alias));
+      program = namespaceCalls(program, alias);
+    }
+    return "let __pulse_ignored = 0\n" + bodies.join("\n\n") + "\n\n" + program;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Public entry point                                                 */
   /* ------------------------------------------------------------------ */
 
-  function runPulse(source) {
+  function runPulse(source, options) {
     const output = [];
     try {
-      const tokens = lex(String(source));
+      const libraries = options && options.libraries;
+      const tokens = lex(expandLibraries(source, libraries));
       const parser = new Parser(tokens);
       const statements = parser.parseProgram();
       const interpreter = new Interpreter();
@@ -2921,7 +3099,7 @@
     unsupported: [
       "match",
       "generators (yield)",
-      "modules (use)",
+      "modules (use), except the ml library",
       "memory and pointer tools",
       "file, directory and net tools",
       "operator overloading",

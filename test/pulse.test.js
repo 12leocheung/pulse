@@ -25,6 +25,35 @@ test("output and values", () => {
   assert.equal(outputOf("output(true, false)"), "true false");
 });
 
+test("the ml library runs as a module", () => {
+  const libraries = require("../ml.pulse.js");
+  const run = (source) => {
+    const result = Pulse.run(source, { libraries });
+    assert.equal(result.error, null, `unexpected error: ${result.error}`);
+    return result.output.join("\n");
+  };
+
+  assert.equal(
+    run('use ml -> nn\noutput(nn.layer_count(nn.sequential([nn.dense(2, 3), nn.relu()])))\noutput(nn.vocab_size(nn.tokenizer("abc")))'),
+    "2\n3"
+  );
+
+  // A different alias works too, and every training step stays quiet.
+  assert.equal(run("use ml -> brain\noutput(brain.sigmoid_of(0.0))"), "0.5");
+  assert.equal(
+    run([
+      "use ml -> nn",
+      "let xs = [[0.0], [1.0]]",
+      "let ys = [[0.0], [1.0]]",
+      "let net = nn.sequential([nn.dense(1, 2), nn.relu(), nn.dense(2, 1), nn.sigmoid()])",
+      "net = nn.train(net, xs, ys, 40, 0.5)",
+      "output(nn.history(net).length())",
+      'output(f"{nn.predict(net, [0.0])[0] < nn.predict(net, [1.0])[0]}")',
+    ].join("\n")),
+    "40\ntrue"
+  );
+});
+
 test("numbers", () => {
   assert.equal(
     outputOf("output(10 / 4)\noutput(7 // 2)\noutput(-7 // 2)\noutput(-7 % 3)\noutput(2 ** 10)"),
@@ -201,11 +230,14 @@ test("tool groups", () => {
   assert.equal(outputOf('output(path.join("data", "notes.txt"), path.extension("a.txt"))'), "data\\notes.txt .txt");
   assert.equal(outputOf('random.seed(42)\nlet r = random.integer(1, 6)\noutput(r >= 1 and r <= 6)'), "true");
   assert.equal(outputOf("output(time.now() > 1600000000)"), "true");
+  assert.equal(outputOf("output(time.milliseconds() > 1600000000000)"), "true");
+  assert.match(errorOf("time.wait(1)"), /not supported in the browser preview/);
 });
 
 test("preview limits give clear messages", () => {
   assert.match(errorOf("match 1 {\n case 1 { output(1) }\n}"), /not supported in the browser preview/);
   assert.match(errorOf('use helpers -> h'), /not supported in the browser preview/);
+  assert.match(errorOf('use math -> m'), /not supported in the browser preview/);
   assert.match(errorOf('file.save("a.txt", "x")'), /not supported in the browser preview/);
   assert.match(errorOf("print(\"hi\")"), /Unknown (function|variable) 'print'/);
 });

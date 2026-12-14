@@ -674,6 +674,24 @@ What you see:
 10
 ```
 
+A list can also hold your own objects. Name the class inside the type:
+
+```pulse
+class Dog {
+    let name = ""
+}
+let:list(Dog) pack = []
+output(pack.length())
+```
+
+What you see:
+
+```text
+0
+```
+
+A loop over `pack` then knows each item is a `Dog`, so `item.name` works.
+
 **Words to know**
 
 - **Key** — the name you use to find a value in a dictionary.
@@ -1378,6 +1396,20 @@ What you see:
 1,2,3
 1,2,3
 3,1
+```
+
+Pairs sort like words in a dictionary: first item first, then the next.
+
+```pulse
+let rows = [[2, "b"], [1, "a"]]
+rows.sort()
+output(rows[0][1], rows[1][1])
+```
+
+What you see:
+
+```text
+a b
 ```
 
 - `sort()` and `reverse()` change the list itself.
@@ -2642,6 +2674,10 @@ Read that slowly:
 - `new Player("Ada", 100)` makes one object from the plan. The values fill the
   fields in order.
 
+A field can change in place with a short sign: `this.health -= amount` means
+`this.health = this.health - amount`. `+=`, `-=`, `*=`, `/=` and the other
+short forms all work on fields, list items and plain names.
+
 **Words to know**
 
 - **Class** — a plan for objects.
@@ -3049,6 +3085,36 @@ The steps are: keep the even numbers (`0, 2, 4`), then multiply each by 3.
 Keep a chain on one line. Pulse reads one line at a time, so a line that starts
 with `.map(` is a new statement and gives an error.
 
+A list, dictionary or call may run over several lines. Put the items between
+the brackets, and a comma at the end of the last item is fine:
+
+```pulse
+let sizes = [
+    2,
+    4,
+]
+output(sizes.length())
+```
+
+What you see:
+
+```text
+2
+```
+
+`.to_list()` turns a lazy pipeline into a real list when you need one:
+
+```pulse
+let kept = iter([1, 2, 3]).filter(func(n) => n > 1).to_list()
+output(kept.join(","))
+```
+
+What you see:
+
+```text
+2,3
+```
+
 **Words to know**
 
 - **Lazy** — work is done only when the result is needed.
@@ -3443,8 +3509,9 @@ Number tools take numbers. Text gives an error.
 
 ```pulse
 output(time.now() > 1600000000)
+output(time.milliseconds() > 1600000000000)
 let started = time.clock()
-time.sleep(0.01)
+time.wait(0.01)
 output(time.clock() >= started)
 ```
 
@@ -3453,15 +3520,20 @@ What you see:
 ```text
 true
 true
+true
 ```
 
 | Tool | Gives |
 |---|---|
 | `time.now()` | Seconds since 1 January 1970. |
+| `time.milliseconds()` | Milliseconds since 1 January 1970. |
 | `time.clock()` | Processor seconds used since the program started. |
-| `time.sleep(seconds)` | Waits. The largest allowed wait is one day. |
+| `time.wait(seconds)` | Waits. `time.wait()` alone waits one second. The largest wait is one day. |
 
 Use `time.clock()` to measure how long work takes.
+
+You can also import it, as you do with `math`: `use time -> t` makes `t.wait(1)`
+work the same as `time.wait(1)`.
 
 ## Chapter 52. `text`: characters and codes
 
@@ -4361,7 +4433,7 @@ Use brackets when the order is not obvious.
 | Read a file | `file.load(name)` |
 | Save a file | `file.save(name, text)` |
 | A full path | `path.absolute(name)` |
-| Pause | `time.sleep(0.5)` |
+| Pause | `time.wait(0.5)` |
 
 ## Chapter 75. Word list
 
@@ -4485,6 +4557,104 @@ with GCC. Two kinds of block are checked in a different way:
 Output that depends on the machine (paths, folder listings, random values,
 time) is shown as it appeared on the test machine, or reduced to a yes/no
 answer.
+
+## Chapter 80. Machine learning with the `ml` library
+
+Pulse has a small machine-learning library. It is written in Pulse, and it
+lives in `lib/ml.pulse`. Pulse looks for it in the `lib` folder beside your
+program, and in the `lib` folder of the Pulse project.
+
+One line loads it:
+
+```pulse
+use ml -> nn
+```
+
+A network is a dictionary, not a class. You make it once, then you train it in
+place:
+
+```pulse
+use ml -> nn
+
+let xs = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]
+let ys = [[0.0], [1.0], [1.0], [0.0]]
+
+let net = nn.sequential([nn.dense(2, 8), nn.relu(), nn.dense(8, 1), nn.sigmoid()])
+net = nn.train(net, xs, ys, 1500, 0.5)
+
+output(nn.predict(net, [1.0, 1.0])[0] < 0.5)
+output(nn.layer_count(net))
+```
+
+What you see:
+
+```text
+true
+4
+```
+
+The four examples are the XOR rule: the answer is 1 when the two inputs are
+different. Nobody writes that rule into the program. The network finds it from
+the examples.
+
+| Tool | Gives |
+|---|---|
+| `nn.dense(inputs, outputs)` | One layer of weights and biases. |
+| `nn.relu()`, `nn.sigmoid()`, `nn.tanh()` | Activation layers. |
+| `nn.softmax()` | Scores turned into chances that add up to 1. |
+| `nn.sequential(layers)` | A network trained with mean squared error. |
+| `nn.classifier(layers)` | A network with softmax, trained with cross entropy. |
+| `nn.train(net, xs, ys, epochs, rate)` | Trains the network on examples. |
+| `nn.predict(net, x)` | One answer. |
+| `nn.evaluate(net, xs, ys)` | The average loss. |
+
+Text is the same shape of work. `nn.tokenizer(text)` makes a tokenizer that
+holds one id for each character. `nn.language_model`, `nn.train_language_model`
+and `nn.generate_sampled` learn a short text and write new text in the same
+style.
+
+Attention is the part that makes a transformer. Each character may look at the
+characters before it, and the later ones stay hidden:
+
+```pulse
+use ml -> nn
+
+let text = "the cat sat on the mat. the cat naps. "
+let tok = nn.tokenizer(text)
+let model = nn.transformer(nn.vocab_size(tok), 4, 8)
+let before = nn.transformer_loss(model, tok, text)
+model = nn.train_transformer(model, tok, text, 800, 0.2)
+output(nn.transformer_loss(model, tok, text) < before)
+output(math.round(nn.attention_view(model, nn.encode(tok, "the c")).sum() * 100) / 100)
+```
+
+What you see:
+
+```text
+true
+1
+```
+
+The first line says that training made the model less wrong. The second line is
+the attention row of the last character: it adds up to 1. `nn.attention_view`
+shows which earlier characters that character used.
+
+The library is for learning and for small models. It has one attention head,
+three activation functions and short context. It has no graphics-processor use,
+so it cannot train a large language model. A model with billions of weights
+needs other tools.
+
+The full demonstration is in `examples/ml_demo.pulse`. It learns XOR, sorts
+points into three classes, writes text from a learned language model, and does
+the same with a transformer.
+
+**Words to know**
+
+- **Model** — the numbers that a program learns from examples.
+- **Layer** — one step of a network.
+- **Loss** — a number that says how wrong the model is. Lower is better.
+- **Attention** — a way for one part of the input to pick the parts that matter.
+- **Transformer** — a network built on attention.
 
 *End of the Pulse Book.*
 

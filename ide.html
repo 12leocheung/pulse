@@ -74,12 +74,15 @@ button.primary:hover{background:#34476f}
       <strong>This is a preview.</strong> It runs most of the language that the
       book teaches, in your browser. It is not the real compiler. The real
       compiler builds a fast native program: <code>pulse run file.pulse</code>.
-      Not available here: match, generators, modules, pointers and memory
-      tools, files, the network, and integers bigger than 2<sup>53</sup>.
+      Not available here: match, generators, modules other than <code>ml</code>,
+      pointers and memory tools, files, the network, and integers bigger than
+      2<sup>53</sup>. The <code>ml</code> library works with small models here;
+      the real compiler is much faster.
     </div>
   </section>
 </main>
 
+<script src="ml.pulse.js"></script>
 <script src="pulse.js"></script>
 <script>
 (function () {
@@ -103,7 +106,9 @@ button.primary:hover{background:#34476f}
     ["Classes", 'class Player {\n    let name = "unknown"\n    let health = 100\n\n    func damage(this, amount) {\n        this.health = this.health - amount\n        return this.health\n    }\n}\nlet player = new Player("Ada", 100)\noutput(player.name, player.damage(25))'],
     ["Errors", 'try {\n    let values = [10]\n    output(values[8])\n} catch problem {\n    output("Caught:", problem.trim())\n} finally {\n    output("Cleanup finished")\n}'],
     ["FizzBuzz", 'loop n in range(1, 16) {\n    if n % 15 == 0 {\n        output("FizzBuzz")\n    } else if n % 3 == 0 {\n        output("Fizz")\n    } else if n % 5 == 0 {\n        output("Buzz")\n    } else {\n        output(n)\n    }\n}'],
-    ["Temperature table", 'func to_fahrenheit(celsius) {\n    return celsius * 9 / 5 + 32\n}\nloop c in range(-10, 31, 10) {\n    output(f"{c} C is {to_fahrenheit(c)} F")\n}']
+    ["Temperature table", 'func to_fahrenheit(celsius) {\n    return celsius * 9 / 5 + 32\n}\nloop c in range(-10, 31, 10) {\n    output(f"{c} C is {to_fahrenheit(c)} F")\n}'],
+    ["Time", 'output(f"Seconds since 1970: {time.now()}")\noutput(f"Milliseconds since 1970: {time.milliseconds()}")\nlet started = time.milliseconds()\nlet total = 0\nloop n in range(1, 200001) {\n    total += n\n}\noutput(f"Sum: {total}")\noutput(f"Work took {time.milliseconds() - started} ms")'],
+    ["Machine learning", 'use ml -> nn\n\nlet xs = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]\nlet ys = [[0.0], [1.0], [1.0], [0.0]]\n\nlet net = nn.sequential([nn.dense(2, 6), nn.relu(), nn.dense(6, 1), nn.sigmoid()])\nnet = nn.train(net, xs, ys, 300, 0.5)\n\nloop i in range(4) {\n    output(f"{xs[i][0]} xor {xs[i][1]} = {math.round(nn.predict(net, xs[i])[0] * 100) / 100}")\n}\noutput(f"loss {math.round(nn.evaluate(net, xs, ys) * 10000) / 10000}")']
   ];
 
   for (const [label] of EXAMPLES) {
@@ -146,7 +151,9 @@ button.primary:hover{background:#34476f}
   }
 
   function run() {
-    const result = window.Pulse.run(code.value);
+    const result = window.Pulse.run(code.value, {
+      libraries: window.PulseLibraries || null,
+    });
     showResult(result);
     try {
       window.localStorage.setItem("pulse-ide-code", code.value);
