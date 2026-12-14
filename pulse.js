@@ -2164,10 +2164,15 @@
           return (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
         }
         if (member === "wait") {
-          throw new PulseError(
-            `time.${member} ${NOT_IN_PREVIEW}; it would freeze the page.`,
-            line
-          );
+          // A real pause would freeze the page. The preview returns at once,
+          // so the program runs to the end. A wait of any length is accepted.
+          if (values.length > 1) {
+            throw new PulseError("time.wait takes zero or one number.", line);
+          }
+          if (values.length === 1 && typeof values[0] !== "number") {
+            throw new PulseError("time.wait needs a number of seconds.", line);
+          }
+          return null;
         }
       }
       if (group === "memory" || group === "file" || group === "directory" ||

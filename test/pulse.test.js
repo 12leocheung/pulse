@@ -252,7 +252,9 @@ test("tool groups", () => {
   assert.equal(outputOf('random.seed(42)\nlet r = random.integer(1, 6)\noutput(r >= 1 and r <= 6)'), "true");
   assert.equal(outputOf("output(time.now() > 1600000000)"), "true");
   assert.equal(outputOf("output(time.milliseconds() > 1600000000000)"), "true");
-  assert.match(errorOf("time.wait(1)"), /not supported in the browser preview/);
+  assert.equal(outputOf("time.wait(0.01)\ntime.wait()\noutput(1)"), "1");
+  assert.match(errorOf('time.wait("soon")'), /needs a number of seconds/);
+  assert.match(errorOf("time.wait(1, 2)"), /zero or one number/);
 });
 
 test("preview limits give clear messages", () => {

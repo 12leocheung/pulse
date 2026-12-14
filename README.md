@@ -34,6 +34,7 @@ The preview does not support:
 - `match` patterns
 - generators (`yield`)
 - modules that need a file of your own
+- a real pause: `time.wait` returns at once, so the page never stops
 - pointers, `memory.*`, `stack` and `heap`
 - `file`, `directory` and `net` tools
 - operator overloading
