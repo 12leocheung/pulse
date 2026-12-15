@@ -296,3 +296,76 @@ test("constants and errors", () => {
   assert.match(errorOf('const t = "a"\nt = "b"'), /cannot change constant/);
   assert.match(errorOf("age = 14"), /Cannot assign to undeclared variable/);
 });
+
+function recordingDevice() {
+  const calls = [];
+  const device = { calls };
+  for (const name of ["open", "close", "present", "clear", "pixel", "line", "rect", "box", "circle", "ring", "text"]) {
+    device[name] = (...args) => calls.push([name, ...args]);
+  }
+  return device;
+}
+
+test("graphics: drawing calls reach the canvas device", () => {
+  const device = recordingDevice();
+  const result = Pulse.run(`use graphics -> g
+g.open("Picture", 400, 280)
+g.clear("#102030")
+g.circle(320, 60, 34, "gold")
+g.rect(60, 140, 140, 100, "skyblue")
+g.box(60, 100, 140, 140, "white")
+g.line(0, 0, 10, 10, "red")
+g.pixel(1, 2, "cyan")
+g.ring(10, 10, 5, "silver")
+g.text(60, 250, "Hi", "white", 18)
+output(g.width(), g.height())
+g.show()
+output(g.key("left"), g.mouse("left"), g.mouse_x(), g.mouse_y())
+g.close()
+output(g.running())
+`, { graphics: device });
+  assert.equal(result.error, null, `unexpected error: ${result.error}`);
+  assert.equal(result.output.join("\n"), "400 280\nfalse false 0 0\nfalse");
+  assert.deepEqual(
+    device.calls.map((call) => call[0]),
+    ["open", "clear", "circle", "rect", "box", "line", "pixel", "ring", "text", "present", "close"]
+  );
+  assert.deepEqual(device.calls[0], ["open", "Picture", 400, 280]);
+  assert.deepEqual(device.calls[2], ["circle", 320, 60, 34, "gold"]);
+  assert.deepEqual(device.calls[8], ["text", 60, 250, "Hi", "white", 18]);
+});
+
+test("graphics: a game loop stops after 240 frames, and mistakes are clear", () => {
+  const device = recordingDevice();
+  const result = Pulse.run(`use graphics -> g
+g.open("Loop", 100, 100)
+let n = 0
+loop while g.running() {
+    n += 1
+    g.clear("black")
+    g.rect(n, 10, 5, 5, "red")
+    g.show()
+}
+output("frames", n)
+g.close()
+`, { graphics: device });
+  assert.equal(result.error, null, `unexpected error: ${result.error}`);
+  assert.equal(result.output.join("\n"), "frames 240");
+
+  assert.match(
+    Pulse.run('use graphics -> g\ng.clear("red")', { graphics: device }).error,
+    /needs an open window/
+  );
+  assert.match(
+    Pulse.run('use graphics -> g\ng.open("x", 10, 10)\ng.clear("notacolor")', { graphics: device }).error,
+    /Unknown color/
+  );
+  assert.match(
+    Pulse.run('use graphics -> g\noutput(g.key("jump"))').error,
+    /Unknown key name/
+  );
+  assert.match(
+    Pulse.run('use graphics -> g\ng.open("x", 0, 10)').error,
+    /from 1 to 4096/
+  );
+});

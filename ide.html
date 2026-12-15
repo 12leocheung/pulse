@@ -28,6 +28,7 @@ button.primary:hover{background:#34476f}
 #gutter{margin:0;padding:12px 8px 12px 12px;color:#5c6b85;text-align:right;font:14px/1.55 Consolas,"Cascadia Code",monospace;user-select:none;overflow:hidden;border-right:1px solid #1c2434;background:#0a0f18}
 #code{width:100%;height:100%;min-height:320px;resize:none;border:0;outline:none;padding:12px 14px;background:transparent;color:#e7eeff;font:14px/1.55 Consolas,"Cascadia Code",monospace;tab-size:2;white-space:pre;overflow:auto}
 #output{margin:0;padding:12px 14px;flex:1;overflow:auto;font:14px/1.6 Consolas,"Cascadia Code",monospace;white-space:pre-wrap;word-break:break-word;color:#dff3e6;min-height:120px}
+#screen{display:none;background:#000;border-bottom:1px solid var(--line);max-width:100%;image-rendering:pixelated}
 #output .err{color:var(--bad)}
 #output .none{color:#5c6b85}
 #status{padding:8px 14px;border-top:1px solid var(--line);font-size:.86rem;color:var(--muted);background:#141c2a;display:flex;gap:14px;flex-wrap:wrap}
@@ -68,6 +69,7 @@ button.primary:hover{background:#34476f}
       <span class="title">Output</span>
       <button id="clearOutput">Clear output</button>
     </div>
+    <canvas id="screen" width="400" height="280" aria-label="Graphics window"></canvas>
     <pre id="output"><span class="none">Press Run to start your program.</span></pre>
     <div id="status">Ready.</div>
     <div class="note">
@@ -82,6 +84,10 @@ button.primary:hover{background:#34476f}
       2<sup>53</sup>. <code>time.wait</code> returns at once here: a real pause
       would stop the page. The <code>ml</code> library works with small models
       here; the real compiler is much faster.
+      <code>use graphics -&gt; g</code> draws on the canvas above the output.
+      The preview cannot wait for a person, so <code>g.key</code> and
+      <code>g.mouse</code> answer false here, and a game loop stops after 240
+      frames. The real compiler opens a live window with keys and mouse.
     </div>
   </section>
 </main>
@@ -95,6 +101,7 @@ button.primary:hover{background:#34476f}
   const code = document.getElementById("code");
   const gutter = document.getElementById("gutter");
   const output = document.getElementById("output");
+  const screen = document.getElementById("screen");
   const status = document.getElementById("status");
   const runButton = document.getElementById("run");
   const examples = document.getElementById("examples");
@@ -113,6 +120,7 @@ button.primary:hover{background:#34476f}
     ["Temperature table", 'func to_fahrenheit(celsius) {\n    return celsius * 9 / 5 + 32\n}\nloop c in range(-10, 31, 10) {\n    output(f"{c} C is {to_fahrenheit(c)} F")\n}'],
     ["Time", 'output(f"Seconds since 1970: {time.now()}")\noutput(f"Milliseconds since 1970: {time.milliseconds()}")\nlet started = time.milliseconds()\nlet total = 0\nloop n in range(1, 200001) {\n    total += n\n}\noutput(f"Sum: {total}")\noutput(f"Work took {time.milliseconds() - started} ms")'],
     ["Modules", 'use math -> m\nuse time -> t\n\noutput(m.sqrt(144), m.floor(3.7), m.pi())\noutput(t.now() > 1600000000)\noutput("the same group:", math.round(2.6))'],
+    ["Graphics", 'use graphics -> g\n\ng.open("Pulse drawing", 400, 280)\ng.clear("#102030")\ng.circle(320, 60, 34, "gold")\ng.rect(60, 100, 140, 40, "red")\ng.rect(60, 140, 140, 100, "skyblue")\ng.rect(115, 185, 34, 55, "brown")\ng.rect(78, 160, 28, 28, "#ffcc00")\ng.box(60, 100, 140, 140, "white")\ng.text(60, 250, "Hello, graphics!", "white", 18)\ng.show()\ng.close()'],
     ["Machine learning", 'use ml -> nn\n\nlet xs = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]\nlet ys = [[0.0], [1.0], [1.0], [0.0]]\n\nlet net = nn.sequential([nn.dense(2, 6), nn.relu(), nn.dense(6, 1), nn.sigmoid()])\nnet = nn.train(net, xs, ys, 300, 0.5)\n\nloop i in range(4) {\n    output(f"{xs[i][0]} xor {xs[i][1]} = {math.round(nn.predict(net, xs[i])[0] * 100) / 100}")\n}\noutput(f"loss {math.round(nn.evaluate(net, xs, ys) * 10000) / 10000}")']
   ];
 
@@ -156,10 +164,18 @@ button.primary:hover{background:#34476f}
   }
 
   function run() {
+    screen.style.display = "none";
+    const device = window.Pulse.createCanvasDevice
+      ? window.Pulse.createCanvasDevice(screen)
+      : null;
     const result = window.Pulse.run(code.value, {
       libraries: window.PulseLibraries || null,
+      graphics: device,
     });
     showResult(result);
+    if (!result.error && screen.style.display !== "none") {
+      setStatus(status.textContent + " Drawing shown on the canvas.", "ok");
+    }
     try {
       window.localStorage.setItem("pulse-ide-code", code.value);
     } catch (error) {

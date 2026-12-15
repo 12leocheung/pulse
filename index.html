@@ -183,6 +183,7 @@ hr{border:0;border-top:1px solid var(--line);margin:2.2em 0}
 <li><a href="#chapter-78-where-to-go-next">Chapter 78. Where to go next</a></li>
 <li><a href="#chapter-79-how-this-book-was-checked">Chapter 79. How this book was checked</a></li>
 <li><a href="#chapter-80-machine-learning-with-the-ml-library">Chapter 80. Machine learning with the <code>ml</code> library</a></li>
+<li><a href="#chapter-81-graphics-a-window-with-simple-drawing-tools">Chapter 81. Graphics: a window with simple drawing tools</a></li>
 </ul>
 </li>
 </ul>
@@ -4309,6 +4310,164 @@ output(nn.transformer_generate_sampled(model, tok, &quot;The Time Traveller &quo
   <li><strong>Attention</strong> — a way for one part of the input to pick the parts that matter.</li>
   <li><strong>Transformer</strong> — a network built on attention.</li>
 </ul>
+<h2 id="chapter-81-graphics-a-window-with-simple-drawing-tools">Chapter 81. Graphics: a window with simple drawing tools</h2>
+<p>Pulse has a graphics group for pictures, games and apps. It is built into the compiler, so no file is needed. One line gives it a short name:</p>
+<pre class="code pulse"><code>use graphics -&gt; g</code></pre>
+<p>Open a window by giving its title, its width and its height in pixels:</p>
+<pre class="code pulse"><code>use graphics -&gt; g
+
+g.open(&quot;My picture&quot;, 400, 280)
+g.clear(&quot;#102030&quot;)
+g.circle(320, 60, 34, &quot;gold&quot;)
+g.rect(60, 140, 140, 100, &quot;skyblue&quot;)
+g.rect(60, 100, 140, 40, &quot;red&quot;)
+g.rect(115, 185, 34, 55, &quot;brown&quot;)
+g.text(60, 250, &quot;My house&quot;, &quot;white&quot;, 18)
+g.show()
+g.wait(1.0)
+g.close()</code></pre>
+<p class="try"><a href="ide.html#code=use%20graphics%20-%3E%20g%0A%0Ag.open%28%22My%20picture%22%2C%20400%2C%20280%29%0Ag.clear%28%22%23102030%22%29%0Ag.circle%28320%2C%2060%2C%2034%2C%20%22gold%22%29%0Ag.rect%2860%2C%20140%2C%20140%2C%20100%2C%20%22skyblue%22%29%0Ag.rect%2860%2C%20100%2C%20140%2C%2040%2C%20%22red%22%29%0Ag.rect%28115%2C%20185%2C%2034%2C%2055%2C%20%22brown%22%29%0Ag.text%2860%2C%20250%2C%20%22My%20house%22%2C%20%22white%22%2C%2018%29%0Ag.show%28%29%0Ag.wait%281.0%29%0Ag.close%28%29">Try this example in the IDE →</a></p>
+<p>What you see: a small window with a dark sky, a gold sun and a simple house. The window stays for one second, then it closes.</p>
+<p>A point is given by two numbers. <code>x</code> starts at 0 on the left and grows to the right. <code>y</code> starts at 0 at the top and grows down.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Draws</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>g.clear(color)</code></td>
+<td>The whole window, in one color.</td>
+</tr>
+<tr>
+<td><code>g.rect(x, y, width, height, color)</code></td>
+<td>A filled rectangle.</td>
+</tr>
+<tr>
+<td><code>g.box(x, y, width, height, color)</code></td>
+<td>A rectangle with an outline and no fill.</td>
+</tr>
+<tr>
+<td><code>g.circle(x, y, radius, color)</code></td>
+<td>A filled circle. <code>x, y</code> is the centre.</td>
+</tr>
+<tr>
+<td><code>g.ring(x, y, radius, color)</code></td>
+<td>A circle with an outline and no fill.</td>
+</tr>
+<tr>
+<td><code>g.line(x1, y1, x2, y2, color)</code></td>
+<td>A line from one point to another.</td>
+</tr>
+<tr>
+<td><code>g.pixel(x, y, color)</code></td>
+<td>One dot.</td>
+</tr>
+<tr>
+<td><code>g.text(x, y, words, color)</code></td>
+<td>Words. An optional fifth value is the size, 18 by default.</td>
+</tr>
+</tbody>
+</table>
+<p>A color is a name like <code>&quot;red&quot;</code>, <code>&quot;gold&quot;</code> or <code>&quot;navy&quot;</code>, or a hex value like <code>&quot;#ff8800&quot;</code>. The names match the colors used on web pages.</p>
+<p>A picture is one frame. A game is many frames in a loop. <code>g.running()</code> is true while the window is open. <code>g.show()</code> shows the frame, handles the keys and the mouse, and waits for the next frame. The loop runs about 60 times a second.</p>
+<pre class="code pulse"><code>use graphics -&gt; g
+
+g.open(&quot;Bounce&quot;, 320, 240)
+let x = 20
+let dx = 3
+loop while g.running() {
+    x += dx
+    if x &gt; 300 or x &lt; 20 {
+        dx = 0 - dx
+    }
+    g.clear(&quot;navy&quot;)
+    g.circle(x, 120, 20, &quot;gold&quot;)
+    g.show()
+}
+g.close()</code></pre>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>g.open(title, width, height)</code></td>
+<td>Opens the window.</td>
+</tr>
+<tr>
+<td><code>g.close()</code></td>
+<td>Closes the window.</td>
+</tr>
+<tr>
+<td><code>g.running()</code></td>
+<td>True while the window is open and the user has not closed it.</td>
+</tr>
+<tr>
+<td><code>g.show()</code></td>
+<td>Shows the frame and handles keys and mouse.</td>
+</tr>
+<tr>
+<td><code>g.width()</code>, <code>g.height()</code></td>
+<td>The size of the drawing area.</td>
+</tr>
+<tr>
+<td><code>g.wait(seconds)</code></td>
+<td>Waits; the window still answers.</td>
+</tr>
+<tr>
+<td><code>g.key(name)</code></td>
+<td>True while a key is held: <code>&quot;left&quot;</code>, <code>&quot;right&quot;</code>, <code>&quot;up&quot;</code>, <code>&quot;down&quot;</code>, <code>&quot;space&quot;</code>, <code>&quot;enter&quot;</code>, <code>&quot;escape&quot;</code>, <code>&quot;shift&quot;</code>, <code>&quot;a&quot;</code> to <code>&quot;z&quot;</code>, <code>&quot;0&quot;</code> to <code>&quot;9&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>g.mouse(button)</code></td>
+<td>True while a mouse button is held: <code>&quot;left&quot;</code>, <code>&quot;right&quot;</code> or <code>&quot;middle&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>g.mouse_x()</code>, <code>g.mouse_y()</code></td>
+<td>Where the mouse is.</td>
+</tr>
+</tbody>
+</table>
+<p><code>examples/graphics_demo.pulse</code> draws a picture. <code>examples/graphics_game.pulse</code> is a small game: move a basket with the arrow keys and catch the gold star. This is the heart of its loop:</p>
+<pre class="code pulse"><code>use graphics -&gt; g
+use time -&gt; t
+
+g.open(&quot;Catch the stars&quot;, 480, 360)
+let basket_x = 200
+let star_x = 120
+let star_y = 0
+let score = 0
+let last = t.clock()
+
+loop while g.running() {
+    let now = t.clock()
+    let dt = now - last
+    if dt &gt; 0.1 {
+        dt = 0.1
+    }
+    last = now
+    if g.key(&quot;left&quot;) {
+        basket_x -= 340.0 * dt
+    }
+    if g.key(&quot;right&quot;) {
+        basket_x += 340.0 * dt
+    }
+    star_y += 140.0 * dt
+    g.clear(&quot;#0f1b2d&quot;)
+    g.circle(star_x, star_y, 10, &quot;gold&quot;)
+    g.rect(basket_x, 320, 80, 16, &quot;skyblue&quot;)
+    g.text(12, 10, f&quot;Score {score}&quot;, &quot;white&quot;, 20)
+    g.show()
+}
+g.close()</code></pre>
+<p>The browser IDE on the Pulse site also runs <code>use graphics -&gt; g</code>. It draws on a canvas above the output. The page cannot wait for a person, so <code>g.key</code> and <code>g.mouse</code> answer false there, and a loop stops after 240 frames. The real compiler opens a live window.</p>
+<p>The graphics group is small and flat. It draws shapes, lines, dots and text in one window of pixels. It has no images, no sound, no 3D and no buttons: a button is a rectangle and a piece of text, and <code>g.mouse</code> says when it was clicked. On Windows the window needs nothing extra. On other systems the graphics group stops with a clear message, and the browser IDE still draws.</p>
 <p><em>End of the Pulse Book.</em></p>
 <p class="back"><a href="#contents">Back to contents</a></p>
 </article></main></body></html>

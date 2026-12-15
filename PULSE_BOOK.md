@@ -4703,6 +4703,9 @@ model = nn.train_transformer(model, tok, text, 100, 0.07, 900)
 `examples/lm_write.pulse` writes text from the saved file. It takes under a
 second, because it does not train.
 
+Both programs read and write files, so the browser preview cannot run them.
+Use the real compiler for these two.
+
 | Tool | Gives |
 |---|---|
 | `nn.save_model(model, tok, where)` | A JSON file with the weights and the tokenizer. |
@@ -4716,6 +4719,135 @@ second, because it does not train.
 - **Loss** — a number that says how wrong the model is. Lower is better.
 - **Attention** — a way for one part of the input to pick the parts that matter.
 - **Transformer** — a network built on attention.
+
+## Chapter 81. Graphics: a window with simple drawing tools
+
+Pulse has a graphics group for pictures, games and apps. It is built into the
+compiler, so no file is needed. One line gives it a short name:
+
+```pulse
+use graphics -> g
+```
+
+Open a window by giving its title, its width and its height in pixels:
+
+```pulse
+use graphics -> g
+
+g.open("My picture", 400, 280)
+g.clear("#102030")
+g.circle(320, 60, 34, "gold")
+g.rect(60, 140, 140, 100, "skyblue")
+g.rect(60, 100, 140, 40, "red")
+g.rect(115, 185, 34, 55, "brown")
+g.text(60, 250, "My house", "white", 18)
+g.show()
+g.wait(1.0)
+g.close()
+```
+
+What you see: a small window with a dark sky, a gold sun and a simple house.
+The window stays for one second, then it closes.
+
+A point is given by two numbers. `x` starts at 0 on the left and grows to the
+right. `y` starts at 0 at the top and grows down.
+
+| Tool | Draws |
+|---|---|
+| `g.clear(color)` | The whole window, in one color. |
+| `g.rect(x, y, width, height, color)` | A filled rectangle. |
+| `g.box(x, y, width, height, color)` | A rectangle with an outline and no fill. |
+| `g.circle(x, y, radius, color)` | A filled circle. `x, y` is the centre. |
+| `g.ring(x, y, radius, color)` | A circle with an outline and no fill. |
+| `g.line(x1, y1, x2, y2, color)` | A line from one point to another. |
+| `g.pixel(x, y, color)` | One dot. |
+| `g.text(x, y, words, color)` | Words. An optional fifth value is the size, 18 by default. |
+
+A color is a name like `"red"`, `"gold"` or `"navy"`, or a hex value like
+`"#ff8800"`. The names match the colors used on web pages.
+
+A picture is one frame. A game is many frames in a loop. `g.running()` is true
+while the window is open. `g.show()` shows the frame, handles the keys and the
+mouse, and waits for the next frame. The loop runs about 60 times a second.
+
+```pulse
+use graphics -> g
+
+g.open("Bounce", 320, 240)
+let x = 20
+let dx = 3
+loop while g.running() {
+    x += dx
+    if x > 300 or x < 20 {
+        dx = 0 - dx
+    }
+    g.clear("navy")
+    g.circle(x, 120, 20, "gold")
+    g.show()
+}
+g.close()
+```
+
+| Tool | Gives |
+|---|---|
+| `g.open(title, width, height)` | Opens the window. |
+| `g.close()` | Closes the window. |
+| `g.running()` | True while the window is open and the user has not closed it. |
+| `g.show()` | Shows the frame and handles keys and mouse. |
+| `g.width()`, `g.height()` | The size of the drawing area. |
+| `g.wait(seconds)` | Waits; the window still answers. |
+| `g.key(name)` | True while a key is held: `"left"`, `"right"`, `"up"`, `"down"`, `"space"`, `"enter"`, `"escape"`, `"shift"`, `"a"` to `"z"`, `"0"` to `"9"`. |
+| `g.mouse(button)` | True while a mouse button is held: `"left"`, `"right"` or `"middle"`. |
+| `g.mouse_x()`, `g.mouse_y()` | Where the mouse is. |
+
+`examples/graphics_demo.pulse` draws a picture. `examples/graphics_game.pulse`
+is a small game: move a basket with the arrow keys and catch the gold star.
+This is the heart of its loop:
+
+```pulse
+use graphics -> g
+use time -> t
+
+g.open("Catch the stars", 480, 360)
+let basket_x = 200
+let star_x = 120
+let star_y = 0
+let score = 0
+let last = t.clock()
+
+loop while g.running() {
+    let now = t.clock()
+    let dt = now - last
+    if dt > 0.1 {
+        dt = 0.1
+    }
+    last = now
+    if g.key("left") {
+        basket_x -= 340.0 * dt
+    }
+    if g.key("right") {
+        basket_x += 340.0 * dt
+    }
+    star_y += 140.0 * dt
+    g.clear("#0f1b2d")
+    g.circle(star_x, star_y, 10, "gold")
+    g.rect(basket_x, 320, 80, 16, "skyblue")
+    g.text(12, 10, f"Score {score}", "white", 20)
+    g.show()
+}
+g.close()
+```
+
+The browser IDE on the Pulse site also runs `use graphics -> g`. It draws on
+a canvas above the output. The page cannot wait for a person, so `g.key` and
+`g.mouse` answer false there, and a loop stops after 240 frames. The real
+compiler opens a live window.
+
+The graphics group is small and flat. It draws shapes, lines, dots and text in
+one window of pixels. It has no images, no sound, no 3D and no buttons: a
+button is a rectangle and a piece of text, and `g.mouse` says when it was
+clicked. On Windows the window needs nothing extra. On other systems the
+graphics group stops with a clear message, and the browser IDE still draws.
 
 *End of the Pulse Book.*
 

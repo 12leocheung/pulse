@@ -45,6 +45,9 @@ The preview does not support:
 `use` works in the IDE:
 
 - `use math -> m` and `use time -> t` give a built-in group a second name.
+- `use graphics -> g` draws on the canvas above the output. The page cannot
+  wait for a person, so `g.key` and `g.mouse` answer false and a loop stops
+  after 240 frames. The real compiler opens a live window.
 - `use ml -> nn` loads the machine-learning library with small models.
 - Every other library in `lib/` works in the same way.
 - A library can use another library. The preview expands the inner one first.

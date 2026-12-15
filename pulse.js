@@ -1007,6 +1007,7 @@
   const NAMESPACES = new Set([
     "math", "text", "json", "path", "net", "time", "random",
     "file", "directory", "memory", "init", "input", "c", "comptime",
+    "graphics",
   ]);
 
   class PulseClass {
@@ -1184,12 +1185,13 @@
   }
 
   class Interpreter {
-    constructor() {
+    constructor(graphicsDevice) {
       this.globals = new Environment();
       this.output = [];
       this.classes = new Map();
       this.enums = new Map();
       this.random = makeRandom(20261213);
+      this.graphics = new GraphicsState(graphicsDevice || null);
       this.introspect();
     }
 
@@ -2157,6 +2159,7 @@
       if (group === "json") return jsonCall(member, values, line);
       if (group === "path") return pathCall(member, values, line);
       if (group === "random") return randomCall(this.random, member, values, line);
+      if (group === "graphics") return graphicsCall(this.graphics, member, values, line);
       if (group === "time") {
         if (member === "now") return Math.floor(Date.now() / 1000);
         if (member === "milliseconds") return Date.now();
@@ -2901,6 +2904,315 @@
     }
   }
 
+  /* ----------------------------- graphics ---------------------------- */
+
+  // The names the real compiler accepts, kept the same here.
+  const GRAPHICS_COLORS = new Set([
+    "black", "white", "red", "green", "blue", "yellow", "orange", "purple",
+    "pink", "gray", "grey", "brown", "cyan", "aqua", "magenta", "fuchsia",
+    "lime", "navy", "teal", "olive", "silver", "gold", "violet", "indigo",
+    "coral", "salmon", "skyblue", "darkgray", "darkgrey", "lightgray", "lightgrey",
+  ]);
+
+  const GRAPHICS_KEYS = new Set([
+    "space", "enter", "return", "escape", "esc", "left", "right", "up", "down",
+    "shift", "control", "ctrl", "tab", "backspace", "delete", "home", "end",
+    "pageup", "pagedown",
+  ]);
+
+  // The page cannot stop the program for a person to press a key, so the
+  // preview stops a game loop after this many frames. The real compiler
+  // shows the window until it is closed.
+  const GRAPHICS_FRAME_LIMIT = 240;
+
+  function graphicsNumber(value, what, line) {
+    if (typeof value !== "number" || Number.isNaN(value)) {
+      throw new PulseError(
+        `graphics.${what} needs a number, got ${typeName(value)}.`,
+        line
+      );
+    }
+    return value;
+  }
+
+  function graphicsColor(value, line) {
+    const text = toText(value);
+    if (/^#[0-9a-fA-F]{3}$/.test(text) || /^#[0-9a-fA-F]{6}$/.test(text)) return text;
+    if (GRAPHICS_COLORS.has(text.toLowerCase())) return text.toLowerCase();
+    throw new PulseError(
+      `Unknown color '${text}'. Use a name like red or a hex color like #ff8800.`,
+      line
+    );
+  }
+
+  function graphicsKeyName(value, line) {
+    const text = toText(value);
+    const lower = text.toLowerCase();
+    if (text.length === 1 && /[a-zA-Z0-9 ]/.test(text)) {
+      return lower === " " ? "space" : lower;
+    }
+    if (GRAPHICS_KEYS.has(lower)) return lower;
+    throw new PulseError(
+      `Unknown key name '${text}'. Try "left", "space", "enter" or a letter.`,
+      line
+    );
+  }
+
+  function graphicsMouseName(value, line) {
+    const text = toText(value).toLowerCase();
+    if (text === "left" || text === "1") return "left";
+    if (text === "right" || text === "2") return "right";
+    if (text === "middle" || text === "3") return "middle";
+    throw new PulseError(
+      `Unknown mouse button '${text}'. Use "left", "right" or "middle".`,
+      line
+    );
+  }
+
+  class GraphicsState {
+    constructor(device) {
+      this.device = device || null;
+      this.open = false;
+      this.width = 0;
+      this.height = 0;
+      this.frames = 0;
+      this.limit = GRAPHICS_FRAME_LIMIT;
+    }
+  }
+
+  function graphicsNeed(state, member, line) {
+    if (!state.open) {
+      throw new PulseError(
+        `graphics.${member} needs an open window. Call g.open(title, width, height) first.`,
+        line
+      );
+    }
+  }
+
+  function graphicsCall(state, member, values, line) {
+    const device = state.device;
+    const need = (count) => {
+      if (values.length !== count) {
+        throw new PulseError(
+          `graphics.${member} takes ${count} value${count === 1 ? "" : "s"}.`,
+          line
+        );
+      }
+    };
+
+    if (member === "open") {
+      need(3);
+      if (state.open) throw new PulseError("The window is already open.", line);
+      const width = Math.trunc(graphicsNumber(values[1], "open", line));
+      const height = Math.trunc(graphicsNumber(values[2], "open", line));
+      if (width < 1 || height < 1 || width > 4096 || height > 4096) {
+        throw new PulseError("graphics.open needs a width and height from 1 to 4096.", line);
+      }
+      state.open = true;
+      state.width = width;
+      state.height = height;
+      state.frames = 0;
+      if (device && device.open) device.open(toText(values[0]), width, height);
+      return null;
+    }
+    if (member === "close") {
+      need(0);
+      state.open = false;
+      if (device && device.close) device.close();
+      return null;
+    }
+    if (member === "running") {
+      need(0);
+      return state.open && state.frames < state.limit;
+    }
+    if (member === "width") {
+      need(0);
+      return state.width;
+    }
+    if (member === "height") {
+      need(0);
+      return state.height;
+    }
+    if (member === "show") {
+      need(0);
+      if (state.open) {
+        state.frames += 1;
+        if (device && device.present) device.present();
+      }
+      return null;
+    }
+    if (member === "wait") {
+      need(1);
+      graphicsNumber(values[0], "wait", line);
+      return null;
+    }
+    if (member === "key") {
+      need(1);
+      graphicsKeyName(values[0], line);
+      return false;
+    }
+    if (member === "mouse") {
+      need(1);
+      graphicsMouseName(values[0], line);
+      return false;
+    }
+    if (member === "mouse_x" || member === "mouse_y") {
+      need(0);
+      return 0;
+    }
+
+    graphicsNeed(state, member, line);
+
+    const call = (name, args) => {
+      if (device && device[name]) device[name].apply(device, args);
+    };
+
+    if (member === "clear") {
+      need(1);
+      call("clear", [graphicsColor(values[0], line)]);
+      return null;
+    }
+    if (member === "pixel") {
+      need(3);
+      call("pixel", [
+        Math.trunc(graphicsNumber(values[0], "pixel", line)),
+        Math.trunc(graphicsNumber(values[1], "pixel", line)),
+        graphicsColor(values[2], line),
+      ]);
+      return null;
+    }
+    if (member === "line") {
+      need(5);
+      call("line", [
+        graphicsNumber(values[0], "line", line),
+        graphicsNumber(values[1], "line", line),
+        graphicsNumber(values[2], "line", line),
+        graphicsNumber(values[3], "line", line),
+        graphicsColor(values[4], line),
+      ]);
+      return null;
+    }
+    if (member === "rect" || member === "box") {
+      need(5);
+      call(member, [
+        graphicsNumber(values[0], member, line),
+        graphicsNumber(values[1], member, line),
+        graphicsNumber(values[2], member, line),
+        graphicsNumber(values[3], member, line),
+        graphicsColor(values[4], line),
+      ]);
+      return null;
+    }
+    if (member === "circle" || member === "ring") {
+      need(4);
+      call(member, [
+        graphicsNumber(values[0], member, line),
+        graphicsNumber(values[1], member, line),
+        graphicsNumber(values[2], member, line),
+        graphicsColor(values[3], line),
+      ]);
+      return null;
+    }
+    if (member === "text") {
+      if (values.length !== 4 && values.length !== 5) {
+        throw new PulseError("graphics.text takes 4 or 5 values.", line);
+      }
+      const size = values.length === 5
+        ? graphicsNumber(values[4], "text", line)
+        : 18;
+      call("text", [
+        graphicsNumber(values[0], "text", line),
+        graphicsNumber(values[1], "text", line),
+        toText(values[2]),
+        graphicsColor(values[3], line),
+        Math.trunc(size),
+      ]);
+      return null;
+    }
+    throw new PulseError(`Unknown tool 'graphics.${member}'.`, line);
+  }
+
+  // Draw on a canvas element. The IDE makes one for each run.
+  function createCanvasDevice(canvas) {
+    let context = null;
+    function setup() {
+      if (!context) context = canvas.getContext("2d");
+      return context;
+    }
+    return {
+      open(title, width, height) {
+        canvas.width = width;
+        canvas.height = height;
+        canvas.style.display = "block";
+        context = canvas.getContext("2d");
+        context.fillStyle = "black";
+        context.fillRect(0, 0, width, height);
+      },
+      close() { /* the last frame stays on the canvas */ },
+      present() { /* the canvas already shows what was drawn */ },
+      clear(color) {
+        const ctx = setup();
+        if (!ctx) return;
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      },
+      pixel(x, y, color) {
+        const ctx = setup();
+        if (!ctx) return;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 1, 1);
+      },
+      line(x1, y1, x2, y2, color) {
+        const ctx = setup();
+        if (!ctx) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x1 + 0.5, y1 + 0.5);
+        ctx.lineTo(x2 + 0.5, y2 + 0.5);
+        ctx.stroke();
+      },
+      rect(x, y, w, h, color) {
+        const ctx = setup();
+        if (!ctx) return;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+      },
+      box(x, y, w, h, color) {
+        const ctx = setup();
+        if (!ctx) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      },
+      circle(x, y, r, color) {
+        const ctx = setup();
+        if (!ctx) return;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(r, 0), 0, Math.PI * 2);
+        ctx.fill();
+      },
+      ring(x, y, r, color) {
+        const ctx = setup();
+        if (!ctx) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(r, 0), 0, Math.PI * 2);
+        ctx.stroke();
+      },
+      text(x, y, words, color, size) {
+        const ctx = setup();
+        if (!ctx) return;
+        ctx.fillStyle = color;
+        ctx.font = `${size}px "Segoe UI", Arial, sans-serif`;
+        ctx.textBaseline = "top";
+        ctx.fillText(String(words), x, y);
+      },
+    };
+  }
+
   function callPulseFunction(pulseFunction, values) {
     // Used by map() and filter(). A fresh interpreter is not needed: the
     // function's closure already points at the running program.
@@ -2920,7 +3232,7 @@
 
   // Groups built into the runtime. `use math -> m` only gives the group a
   // second name, so `m.sqrt(4)` becomes `math.sqrt(4)`.
-  const MODULE_GROUPS = new Set(["math", "time"]);
+  const MODULE_GROUPS = new Set(["math", "time", "graphics"]);
 
   // One line: `use ml -> nn`, with an optional semicolon or comment.
   const USE_LINE =
@@ -3165,7 +3477,7 @@
       const tokens = lex(expandLibraries(source, libraries));
       const parser = new Parser(tokens);
       const statements = parser.parseProgram();
-      const interpreter = new Interpreter();
+      const interpreter = new Interpreter(options && options.graphics);
       currentInterpreter = interpreter;
       interpreter.output = output;
       interpreter.run(statements);
@@ -3182,6 +3494,7 @@
 
   return {
     run: runPulse,
+    createCanvasDevice: createCanvasDevice,
     version: "0.9.0-preview",
     unsupported: [
       "match",
