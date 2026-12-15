@@ -875,7 +875,7 @@ func transformer(vocab, context, width) {
         "embed": matrix(vocab, width, 0.1),
         "pos": matrix(context, width, 0.05),
         "att": attention(context, width),
-        "wo": matrix(vocab, width * 2, limit),
+        "wo": matrix(vocab, width * 2, 1.0),
         "bo": zeros(vocab),
         "history": [],
     }
@@ -1094,7 +1094,9 @@ func transformer_step(model, window_ids, target, rate) {
 # Train on windows of the text, in order. Returns the same model, changed.
 # The rate falls to half over the run, so the last steps are gentle and the
 # loss does not jump about at the end.
-func train_transformer(model, tok, text, steps, rate) {
+# \`from_step\` lets a long run go in parts: pass the number of steps already
+# done, so the next call reads the text after them.
+func train_transformer(model, tok, text, steps, rate, from_step = 0) {
     let ids = encode(tok, text)
     let context = model["context"]
     let history = []
@@ -1107,7 +1109,7 @@ func train_transformer(model, tok, text, steps, rate) {
     let span = ids.length() - context
     loop step in range(steps) {
         let now_rate = rate * (1.0 - 0.5 * (step + 0.0) / (steps + 0.0))
-        let position = context + (step % span)
+        let position = context + ((from_step + step) % span)
         let window_ids = []
         loop j in range(context) {
             window_ids.append(ids[position - context + j])
@@ -1177,6 +1179,82 @@ func transformer_info(model) {
         "embedding_rows": model["embed"].length(),
         "output_rows": model["wo"].length(),
     }
+}
+
+# ---------------------------- saving and loading ----------------------------
+
+# The weights of a model, ready for a file. The tokenizer is not here.
+func model_weights(model) {
+    if model["kind"] == "transformer" {
+        return {
+            "embed": model["embed"],
+            "pos": model["pos"],
+            "wq": model["att"]["wq"],
+            "wk": model["att"]["wk"],
+            "wv": model["att"]["wv"],
+            "wo": model["wo"],
+            "bo": model["bo"],
+        }
+    }
+    return {
+        "embed": model["embed"],
+        "w1": model["w1"],
+        "b1": model["b1"],
+        "w2": model["w2"],
+        "b2": model["b2"],
+    }
+}
+
+# Put saved weights back into a fresh model of the same shape.
+func model_from_weights(saved) {
+    let weights = saved["weights"]
+    if saved["kind"] == "transformer" {
+        let model = transformer(saved["vocab"], saved["context"], saved["width"])
+        model["embed"] = weights["embed"]
+        model["pos"] = weights["pos"]
+        model["att"]["wq"] = weights["wq"]
+        model["att"]["wk"] = weights["wk"]
+        model["att"]["wv"] = weights["wv"]
+        model["wo"] = weights["wo"]
+        model["bo"] = weights["bo"]
+        return model
+    }
+    let simple = language_model(saved["vocab"], saved["context"], saved["width"])
+    simple["embed"] = weights["embed"]
+    simple["w1"] = weights["w1"]
+    simple["b1"] = weights["b1"]
+    simple["w2"] = weights["w2"]
+    simple["b2"] = weights["b2"]
+    return simple
+}
+
+# Save a trained model and its tokenizer to one file as JSON text.
+# The file holds the weights, so a program can write text later without
+# training again.
+func save_model(model, tok, where) {
+    let saved = {
+        "kind": model["kind"],
+        "vocab": model["vocab"],
+        "context": model["context"],
+        "width": model["width"],
+        "chars": tok["chars"],
+        "weights": model_weights(model),
+    }
+    file.save(where, json.encode(saved))
+    return file.size(where)
+}
+
+# Read a file written by \`save_model\`.
+# The answer is a list of two values: the model, then the tokenizer.
+func load_model(where) {
+    let saved = json.decode(file.load(where))
+    let model = model_from_weights(saved)
+    let chars = saved["chars"]
+    let index = {}
+    loop i in range(chars.length()) {
+        index[chars[i]] = i
+    }
+    return [model, {"chars": chars, "index": index}]
 }
 `,
   };

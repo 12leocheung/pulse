@@ -4228,6 +4228,79 @@ output(math.round(nn.attention_view(model, nn.encode(tok, &quot;the c&quot;)).su
 <p>The first line says that training made the model less wrong. The second line is the attention row of the last character: it adds up to 1. <code>nn.attention_view</code> shows which earlier characters that character used.</p>
 <p>The library is for learning and for small models. It has one attention head, three activation functions and short context. It has no graphics-processor use, so it cannot train a large language model. A model with billions of weights needs other tools.</p>
 <p>The full demonstration is in <code>examples/ml_demo.pulse</code>. It learns XOR, sorts points into three classes, writes text from a learned language model, and does the same with a transformer.</p>
+<h3>A full language model</h3>
+<p>The programs above learn, write and stop in one run. A full language model does more. It learns from a real book, it saves its weights in a file, and a second program writes text from that file later without training again.</p>
+<p><code>examples/lm_train.pulse</code> does the training. The important lines are these:</p>
+<pre class="code pulse"><code>let text = file.load(&quot;examples/data/time_machine.txt&quot;)
+let tok = nn.tokenizer(text)
+let model = nn.transformer(nn.vocab_size(tok), 20, 20)
+model = nn.train_transformer(model, tok, text, 3000, 0.07)
+nn.save_model(model, tok, &quot;examples/data/time_machine_model.json&quot;)</code></pre>
+<p>The text is the first part of <em>The Time Machine</em> by H. G. Wells. It is in the public domain. The model reads 20 letters and predicts the next one.</p>
+<p><code>nn.save_model(model, tok, where)</code> writes one JSON file. It holds the weights and the tokenizer. <code>nn.load_model(where)</code> reads the file back and gives a list of two values: the model, then the tokenizer.</p>
+<pre class="code pulse"><code>let saved = nn.load_model(&quot;examples/data/time_machine_model.json&quot;)
+let model = saved[0]
+let tok = saved[1]
+output(nn.transformer_generate_sampled(model, tok, &quot;The Time Traveller &quot;, 160, 0.6))</code></pre>
+<p>Measured on a Windows laptop. The numbers move a little with each run:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text</td>
+<td>8,975 letters</td>
+</tr>
+<tr>
+<td>Vocabulary</td>
+<td>60 letters</td>
+</tr>
+<tr>
+<td>Training</td>
+<td>3000 steps, 354 seconds</td>
+</tr>
+<tr>
+<td>Loss</td>
+<td>3.817 at the start, 2.771 at the end</td>
+</tr>
+<tr>
+<td>Saved file</td>
+<td>108 kilobytes</td>
+</tr>
+</tbody>
+</table>
+<p>The text it writes is rough. A model this small learns letters and short groups of letters, not sentences. For clearer text, use a longer text, a wider model and more steps. Each of those costs time: the training above runs about 8 steps a second.</p>
+<p><code>nn.train_transformer</code> takes a sixth value, <code>from_step</code>. It says how many steps are already done, so a long run can go in parts:</p>
+<pre class="code pulse"><code>model = nn.train_transformer(model, tok, text, 100, 0.07, 900)</code></pre>
+<p><code>examples/lm_write.pulse</code> writes text from the saved file. It takes under a second, because it does not train.</p>
+<p>Both programs read and write files, so the browser preview cannot run them. Use the real compiler for these two.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nn.save_model(model, tok, where)</code></td>
+<td>A JSON file with the weights and the tokenizer.</td>
+</tr>
+<tr>
+<td><code>nn.load_model(where)</code></td>
+<td>A list of two values: the model, then the tokenizer.</td>
+</tr>
+<tr>
+<td><code>nn.transformer_info(model)</code></td>
+<td>The shape of the model: vocabulary, context, width, heads.</td>
+</tr>
+</tbody>
+</table>
+
 <p><strong>Words to know</strong></p>
 <ul>
   <li><strong>Model</strong> — the numbers that a program learns from examples.</li>

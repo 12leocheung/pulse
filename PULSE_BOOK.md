@@ -4648,6 +4648,67 @@ The full demonstration is in `examples/ml_demo.pulse`. It learns XOR, sorts
 points into three classes, writes text from a learned language model, and does
 the same with a transformer.
 
+### A full language model
+
+The programs above learn, write and stop in one run. A full language model
+does more. It learns from a real book, it saves its weights in a file, and a
+second program writes text from that file later without training again.
+
+`examples/lm_train.pulse` does the training. The important lines are these:
+
+```pulse
+let text = file.load("examples/data/time_machine.txt")
+let tok = nn.tokenizer(text)
+let model = nn.transformer(nn.vocab_size(tok), 20, 20)
+model = nn.train_transformer(model, tok, text, 3000, 0.07)
+nn.save_model(model, tok, "examples/data/time_machine_model.json")
+```
+
+The text is the first part of *The Time Machine* by H. G. Wells. It is in the
+public domain. The model reads 20 letters and predicts the next one.
+
+`nn.save_model(model, tok, where)` writes one JSON file. It holds the weights
+and the tokenizer. `nn.load_model(where)` reads the file back and gives a list
+of two values: the model, then the tokenizer.
+
+```pulse
+let saved = nn.load_model("examples/data/time_machine_model.json")
+let model = saved[0]
+let tok = saved[1]
+output(nn.transformer_generate_sampled(model, tok, "The Time Traveller ", 160, 0.6))
+```
+
+Measured on a Windows laptop. The numbers move a little with each run:
+
+| What | Value |
+|---|---|
+| Text | 8,975 letters |
+| Vocabulary | 60 letters |
+| Training | 3000 steps, 354 seconds |
+| Loss | 3.817 at the start, 2.771 at the end |
+| Saved file | 108 kilobytes |
+
+The text it writes is rough. A model this small learns letters and short
+groups of letters, not sentences. For clearer text, use a longer text, a wider
+model and more steps. Each of those costs time: the training above runs about
+8 steps a second.
+
+`nn.train_transformer` takes a sixth value, `from_step`. It says how many
+steps are already done, so a long run can go in parts:
+
+```pulse
+model = nn.train_transformer(model, tok, text, 100, 0.07, 900)
+```
+
+`examples/lm_write.pulse` writes text from the saved file. It takes under a
+second, because it does not train.
+
+| Tool | Gives |
+|---|---|
+| `nn.save_model(model, tok, where)` | A JSON file with the weights and the tokenizer. |
+| `nn.load_model(where)` | A list of two values: the model, then the tokenizer. |
+| `nn.transformer_info(model)` | The shape of the model: vocabulary, context, width, heads. |
+
 **Words to know**
 
 - **Model** — the numbers that a program learns from examples.
