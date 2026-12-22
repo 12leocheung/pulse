@@ -1642,6 +1642,9 @@
       this.netGet = options && typeof options.netGet === "function" ? options.netGet : null;
       this.netHandles = new Map();
       this.nextNetHandle = 1000;
+      this.cBlocks = new Map();
+      this.cPointerIds = new WeakMap();
+      this.nextCBlock = 1n;
       this.introspect();
     }
 
@@ -2424,6 +2427,26 @@
       return object;
     }
 
+    inlineCCall(source, env, line) {
+      let compiled;
+      try {
+        compiled = compileInlineC(source);
+      } catch (error) {
+        throw new PulseError(
+          `Runtime error: inline_c could not compile this C code: ${error.message}`,
+          line
+        );
+      }
+      const runtime = makeInlineRuntime(this, env, line);
+      try {
+        compiled(runtime);
+      } catch (error) {
+        if (error instanceof PulseError) throw error;
+        throw new PulseError(`Runtime error: inline_c failed: ${error.message}`, line);
+      }
+      return null;
+    }
+
     memoryFree(raw, env, line) {
       if (raw.type === "variable") {
         const cell = env.cellFor(raw.name, line);
@@ -2555,12 +2578,22 @@
         if (name === "comptime") {
           return args.length ? args[0].value : null;
         }
-        if (name === "inline_c" || name === "inline_asm" || name === "c.include") {
-          throw new PulseError(
-            `${name} ${NOT_IN_PREVIEW}. Build your program with the real compiler.`,
-            node.line
-          );
+        if (name === "inline_c") {
+          if (node.args.length !== 1) throw new PulseError("inline_c takes one text value.", node.line);
+          return this.inlineCCall(args[0] ? args[0].value : "", env, node.line);
         }
+        if (name === "inline_asm") {
+          if (node.args.length !== 1) throw new PulseError("inline_asm takes one text value.", node.line);
+          const instructions = String(args[0] ? args[0].value : "").trim();
+          if (instructions !== "nop") {
+            throw new PulseError(
+              "Runtime error: inline_asm can only skip with nop here. A browser cannot run machine instructions.",
+              node.line
+            );
+          }
+          return null;
+        }
+        if (name === "c.include") return null;
         if (name === "input" || name.startsWith("input.")) {
           return this.inputCall(name, args, node.line);
         }
@@ -2804,7 +2837,14 @@
         throw new PulseError(`Unknown tool 'memory.${member}'.`, line);
       }
       if (group === "init") return initCall(member, values, line);
-      if (group === "c" || group === "comptime") {
+      if (group === "c") {
+        if (member === "include") {
+          if (values.length !== 1) throw new PulseError("c.include takes one header name.", line);
+          return null;
+        }
+        throw new PulseError(`Unknown tool 'c.${member}'.`, line);
+      }
+      if (group === "comptime") {
         throw new PulseError(
           `${name} ${NOT_IN_PREVIEW}. Use the real Pulse compiler for this.`,
           line
@@ -3641,6 +3681,827 @@
     throw new PulseError(`Unknown tool 'net.${name}'.`, line);
   }
 
+  /* ------------------------- inline C preview ------------------------ */
+
+  // A browser cannot build C. These helpers read a useful part of inline C
+  // (declarations, loops, casts, pointers from malloc, bit operations and the
+  // Pulse runtime_value API) and run it as JavaScript with BigInt integers.
+
+  const C_TYPE_WORDS = new Set([
+    "void", "bool", "_Bool", "char", "short", "int", "long", "float", "double",
+    "signed", "unsigned", "size_t", "ssize_t", "ptrdiff_t", "intptr_t", "uintptr_t",
+    "int8_t", "int16_t", "int32_t", "int64_t",
+    "uint8_t", "uint16_t", "uint32_t", "uint64_t",
+  ]);
+  const C_QUALIFIERS = new Set([
+    "const", "volatile", "static", "register", "extern", "inline", "restrict",
+  ]);
+  const C_ASSIGN_OPS = new Set([
+    "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=",
+  ]);
+  const C_MULTI_OPS = [
+    "<<=", ">>=", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=",
+    "&&", "||", "<<", ">>", "<=", ">=", "==", "!=", "->",
+  ];
+  const C_MATH_FUNCTIONS = new Set([
+    "ceil", "floor", "round", "sqrt", "fabs", "pow", "sin", "cos", "tan", "log", "exp",
+    "fmin", "fmax",
+  ]);
+  const INLINE_C_CACHE = new Map();
+
+  function lexInlineC(source) {
+    const tokens = [];
+    const text = String(source);
+    let i = 0;
+    const n = text.length;
+    const readEscape = (at) => {
+      let j = at;
+      const ch = text[j++];
+      const simple = {
+        n: "\n", t: "\t", r: "\r", "0": "\0", "\\": "\\",
+        '"': '"', "'": "'", a: "\x07", b: "\b", f: "\f", v: "\v",
+      };
+      if (Object.prototype.hasOwnProperty.call(simple, ch)) return { value: simple[ch], next: j };
+      if (ch === "x") {
+        const match = /^[0-9a-fA-F]{1,2}/.exec(text.slice(j));
+        if (match) {
+          return { value: String.fromCharCode(parseInt(match[0], 16)), next: j + match[0].length };
+        }
+      }
+      return { value: ch, next: j };
+    };
+    while (i < n) {
+      const ch = text[i];
+      if (/\s/.test(ch)) {
+        i += 1;
+        continue;
+      }
+      if (ch === "/" && text[i + 1] === "/") {
+        while (i < n && text[i] !== "\n") i += 1;
+        continue;
+      }
+      if (ch === "/" && text[i + 1] === "*") {
+        i += 2;
+        while (i < n && !(text[i] === "*" && text[i + 1] === "/")) i += 1;
+        i += 2;
+        continue;
+      }
+      if (ch === '"') {
+        let j = i + 1;
+        let value = "";
+        while (j < n && text[j] !== '"') {
+          if (text[j] === "\\") {
+            const escaped = readEscape(j + 1);
+            value += escaped.value;
+            j = escaped.next;
+          } else {
+            value += text[j];
+            j += 1;
+          }
+        }
+        if (j >= n) throw new Error("unclosed string");
+        tokens.push({ type: "string", value });
+        i = j + 1;
+        continue;
+      }
+      if (ch === "'") {
+        let j = i + 1;
+        let code = 0;
+        if (text[j] === "\\") {
+          const escaped = readEscape(j + 1);
+          code = escaped.value.charCodeAt(0);
+          j = escaped.next;
+        } else {
+          code = text.charCodeAt(j);
+          j += 1;
+        }
+        if (text[j] !== "'") throw new Error("unclosed character literal");
+        tokens.push({ type: "number", value: BigInt(code) });
+        i = j + 1;
+        continue;
+      }
+      if (/[0-9]/.test(ch) || (ch === "." && /[0-9]/.test(text[i + 1] || ""))) {
+        const start = i;
+        if (text[i] === "0" && (text[i + 1] === "x" || text[i + 1] === "X")) {
+          i += 2;
+          while (/[0-9a-fA-F]/.test(text[i] || "")) i += 1;
+          const digits = text.slice(start + 2, i) || "0";
+          while (/[uUlL]/.test(text[i] || "")) i += 1;
+          tokens.push({ type: "number", value: BigInt("0x" + digits) });
+          continue;
+        }
+        let isFloat = false;
+        while (/[0-9]/.test(text[i] || "")) i += 1;
+        if (text[i] === ".") {
+          isFloat = true;
+          i += 1;
+          while (/[0-9]/.test(text[i] || "")) i += 1;
+        }
+        if (text[i] === "e" || text[i] === "E") {
+          const save = i;
+          i += 1;
+          if (text[i] === "+" || text[i] === "-") i += 1;
+          if (/[0-9]/.test(text[i] || "")) {
+            isFloat = true;
+            while (/[0-9]/.test(text[i] || "")) i += 1;
+          } else {
+            i = save;
+          }
+        }
+        const raw = text.slice(start, i);
+        const suffixStart = i;
+        while (/[uUlLfF]/.test(text[i] || "")) i += 1;
+        const suffix = text.slice(suffixStart, i);
+        if (isFloat || /[fF]/.test(suffix)) tokens.push({ type: "number", value: Number(raw) });
+        else tokens.push({ type: "number", value: BigInt(raw) });
+        continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        let j = i + 1;
+        while (j < n && /[A-Za-z0-9_]/.test(text[j])) j += 1;
+        tokens.push({ type: "id", value: text.slice(i, j) });
+        i = j;
+        continue;
+      }
+      let matched = null;
+      for (const op of C_MULTI_OPS) {
+        if (text.startsWith(op, i)) {
+          matched = op;
+          break;
+        }
+      }
+      if (matched) {
+        tokens.push({ type: "op", value: matched });
+        i += matched.length;
+        continue;
+      }
+      if ("+-*/%&|^~!<>=?:;,.(){}[]".includes(ch)) {
+        tokens.push({ type: "op", value: ch });
+        i += 1;
+        continue;
+      }
+      throw new Error(`unexpected character '${ch}'`);
+    }
+    tokens.push({ type: "eof", value: "" });
+    return tokens;
+  }
+
+  class InlineCParser {
+    constructor(tokens) {
+      this.tokens = tokens;
+      this.pos = 0;
+    }
+    peek(offset = 0) {
+      return this.tokens[this.pos + offset] || this.tokens[this.tokens.length - 1];
+    }
+    next() {
+      return this.tokens[this.pos++];
+    }
+    check(value) {
+      const token = this.peek();
+      return (token.type === "op" || token.type === "id") && token.value === value;
+    }
+    accept(value) {
+      if (this.check(value)) {
+        this.pos += 1;
+        return true;
+      }
+      return false;
+    }
+    expect(value) {
+      if (!this.check(value)) {
+        throw new Error(`expected '${value}' near '${this.peek().value}'`);
+      }
+      return this.next();
+    }
+    isTypeStart() {
+      const token = this.peek();
+      return token.type === "id" && (C_TYPE_WORDS.has(token.value) || C_QUALIFIERS.has(token.value));
+    }
+    parseTypeSpec() {
+      const words = [];
+      while (this.peek().type === "id" &&
+             (C_TYPE_WORDS.has(this.peek().value) || C_QUALIFIERS.has(this.peek().value))) {
+        words.push(this.next().value);
+      }
+      if (words.length === 0) throw new Error("expected a C type");
+      let base = "int";
+      for (const word of words) {
+        if (C_TYPE_WORDS.has(word) && !C_QUALIFIERS.has(word) && word !== "signed" && word !== "unsigned") {
+          base = word;
+        }
+      }
+      if (words.some((word) => word === "unsigned" || word === "signed")) {
+        if (base === "int" && words.includes("long")) base = words.includes("unsigned") ? "uint64_t" : "int64_t";
+      }
+      let stars = 0;
+      while (this.accept("*")) stars += 1;
+      return { typeName: base, stars };
+    }
+    parseProgram() {
+      const body = [];
+      while (this.peek().type !== "eof") body.push(this.statement());
+      return { type: "block", body };
+    }
+    block() {
+      this.expect("{");
+      const body = [];
+      while (!this.check("}")) {
+        if (this.peek().type === "eof") throw new Error("missing closing '}'");
+        body.push(this.statement());
+      }
+      this.expect("}");
+      return { type: "block", body };
+    }
+    statement() {
+      const token = this.peek();
+      if (this.check("{")) return this.block();
+      if (token.type === "id") {
+        if (token.value === "if") return this.ifStatement();
+        if (token.value === "for") return this.forStatement();
+        if (token.value === "while") return this.whileStatement();
+        if (token.value === "break") {
+          this.next();
+          this.expect(";");
+          return { type: "break" };
+        }
+        if (token.value === "continue") {
+          this.next();
+          this.expect(";");
+          return { type: "continue" };
+        }
+        if (token.value === "return") {
+          this.next();
+          let value = null;
+          if (!this.check(";")) value = this.expression();
+          this.expect(";");
+          return { type: "return", value };
+        }
+        if (this.isTypeStart()) return this.declaration(true);
+      }
+      if (this.accept(";")) return { type: "empty" };
+      const expr = this.expression();
+      this.expect(";");
+      return { type: "expr", expr };
+    }
+    declaration(needSemicolon) {
+      const spec = this.parseTypeSpec();
+      const items = [];
+      let first = true;
+      do {
+        let extraStars = 0;
+        if (!first) while (this.accept("*")) extraStars += 1;
+        const nameToken = this.next();
+        if (nameToken.type !== "id") throw new Error("expected a variable name in a C declaration");
+        let init = null;
+        if (this.accept("=")) init = this.expression();
+        items.push({
+          name: nameToken.value,
+          stars: first ? spec.stars + extraStars : extraStars,
+          init,
+        });
+        first = false;
+      } while (this.accept(","));
+      if (needSemicolon) this.expect(";");
+      return { type: "decl", typeName: spec.typeName, items };
+    }
+    ifStatement() {
+      this.next();
+      this.expect("(");
+      const test = this.expression();
+      this.expect(")");
+      const thenBranch = this.statement();
+      let elseBranch = null;
+      if (this.peek().type === "id" && this.peek().value === "else") {
+        this.next();
+        elseBranch = this.statement();
+      }
+      return { type: "if", test, thenBranch, elseBranch };
+    }
+    forStatement() {
+      this.next();
+      this.expect("(");
+      let init = null;
+      if (!this.check(";")) {
+        if (this.isTypeStart()) init = this.declaration(false);
+        else init = { type: "expr", expr: this.expression() };
+      }
+      this.expect(";");
+      let test = null;
+      if (!this.check(";")) test = this.expression();
+      this.expect(";");
+      let update = null;
+      if (!this.check(")")) update = this.expression();
+      this.expect(")");
+      const body = this.statement();
+      return { type: "for", init, test, update, body };
+    }
+    whileStatement() {
+      this.next();
+      this.expect("(");
+      const test = this.expression();
+      this.expect(")");
+      const body = this.statement();
+      return { type: "while", test, body };
+    }
+    expression() {
+      return this.assignment();
+    }
+    assignment() {
+      const left = this.ternary();
+      const token = this.peek();
+      if (token.type === "op" && C_ASSIGN_OPS.has(token.value)) {
+        this.next();
+        const right = this.assignment();
+        return { type: "assign", op: token.value, target: left, value: right };
+      }
+      return left;
+    }
+    ternary() {
+      const test = this.binary(["||"], () => this.logicalAnd());
+      if (this.accept("?")) {
+        const yes = this.expression();
+        this.expect(":");
+        const no = this.ternary();
+        return { type: "cond", test, yes, no };
+      }
+      return test;
+    }
+    logicalAnd() {
+      return this.binary(["&&"], () => this.bitwiseOr());
+    }
+    bitwiseOr() {
+      return this.binary(["|"], () => this.bitwiseXor());
+    }
+    bitwiseXor() {
+      return this.binary(["^"], () => this.bitwiseAnd());
+    }
+    bitwiseAnd() {
+      return this.binary(["&"], () => this.equality());
+    }
+    equality() {
+      return this.binary(["==", "!="], () => this.relational());
+    }
+    relational() {
+      return this.binary(["<", "<=", ">", ">="], () => this.shift());
+    }
+    shift() {
+      return this.binary(["<<", ">>"], () => this.additive());
+    }
+    additive() {
+      return this.binary(["+", "-"], () => this.multiplicative());
+    }
+    multiplicative() {
+      return this.binary(["*", "/", "%"], () => this.unary());
+    }
+    binary(ops, next) {
+      let left = next();
+      while (this.peek().type === "op" && ops.includes(this.peek().value)) {
+        const op = this.next().value;
+        const right = next();
+        left = { type: "bin", op, left, right };
+      }
+      return left;
+    }
+    unary() {
+      const token = this.peek();
+      if (token.type === "op" && ["-", "+", "!", "~", "++", "--", "*", "&"].includes(token.value)) {
+        this.next();
+        return { type: "un", op: token.value, expr: this.unary() };
+      }
+      if (token.type === "id" && token.value === "sizeof") {
+        this.next();
+        if (this.check("(")) {
+          const save = this.pos;
+          this.next();
+          if (this.isTypeStart()) {
+            const spec = this.parseTypeSpec();
+            this.expect(")");
+            return { type: "sizeof", typeName: spec.typeName, stars: spec.stars };
+          }
+          this.pos = save;
+        }
+        return { type: "sizeofExpr", expr: this.unary() };
+      }
+      if (this.check("(")) {
+        const save = this.pos;
+        this.next();
+        if (this.isTypeStart()) {
+          try {
+            const spec = this.parseTypeSpec();
+            if (this.accept(")")) {
+              const expr = this.unary();
+              return { type: "cast", typeName: spec.typeName, stars: spec.stars, expr };
+            }
+          } catch (error) {
+            // Not a cast; parse it again as a parenthesized expression.
+          }
+        }
+        this.pos = save;
+      }
+      return this.postfix();
+    }
+    postfix() {
+      let node = this.primary();
+      for (;;) {
+        if (this.accept("[")) {
+          const index = this.expression();
+          this.expect("]");
+          node = { type: "index", base: node, index };
+          continue;
+        }
+        if (this.peek().type === "op" && (this.peek().value === "++" || this.peek().value === "--")) {
+          const op = this.next().value;
+          node = { type: "post", op, expr: node };
+          continue;
+        }
+        if (this.check(".") || this.check("->")) {
+          this.next();
+          const name = this.next();
+          if (name.type !== "id") throw new Error("expected a member name");
+          node = { type: "member", object: node, name: name.value };
+          continue;
+        }
+        break;
+      }
+      return node;
+    }
+    primary() {
+      const token = this.next();
+      if (token.type === "number") return { type: "num", value: token.value };
+      if (token.type === "string") return { type: "str", value: token.value };
+      if (token.type === "id") {
+        if (token.value === "true" || token.value === "false") {
+          return { type: "num", value: token.value === "true" ? 1n : 0n };
+        }
+        if (this.accept("(")) {
+          const args = [];
+          if (!this.check(")")) {
+            do {
+              args.push(this.expression());
+            } while (this.accept(","));
+          }
+          this.expect(")");
+          return { type: "call", name: token.value, args };
+        }
+        return { type: "id", name: token.value };
+      }
+      if (token.type === "op" && token.value === "(") {
+        const expr = this.expression();
+        this.expect(")");
+        return expr;
+      }
+      const near = this.tokens.slice(Math.max(0, this.pos - 4), this.pos + 2).map((item) => item.value).join(" ");
+      throw new Error(`unexpected token '${token.value}' near '${near}'`);
+    }
+  }
+
+  function inlineCDefaultValue(typeName, stars) {
+    if (stars > 0) return "null";
+    if (typeName === "double" || typeName === "float") return "0";
+    return "0n";
+  }
+
+  function inlineCSizeof(typeName, stars) {
+    if (stars > 0) return 8n;
+    if (["char", "uint8_t", "int8_t", "bool", "_Bool"].includes(typeName)) return 1n;
+    if (["int", "float", "uint32_t", "int32_t"].includes(typeName)) return 4n;
+    return 8n;
+  }
+
+  function compileInlineC(source) {
+    const text = String(source);
+    if (INLINE_C_CACHE.has(text)) return INLINE_C_CACHE.get(text);
+    const tokens = lexInlineC(text);
+    const program = new InlineCParser(tokens).parseProgram();
+    const genExpression = (node) => {
+      switch (node.type) {
+        case "num":
+          return typeof node.value === "bigint" ? `${node.value}n` : String(node.value);
+        case "str":
+          return JSON.stringify(node.value);
+        case "id": {
+          if (node.name === "NULL") return "null";
+          if (node.name === "stderr") return '"stderr"';
+          if (node.name === "stdout") return '"stdout"';
+          if (node.name === "stdin") return '"stdin"';
+          if (node.name.startsWith("var_")) {
+            return `__rt.cellGet(${JSON.stringify(node.name.slice(4))})`;
+          }
+          return node.name;
+        }
+        case "call": {
+          const name = node.name;
+          const args = node.args.map(genExpression);
+          if (name === "cell_get") {
+            const arg = node.args[0];
+            if (!arg || arg.type !== "id" || !arg.name.startsWith("var_")) {
+              throw new Error("cell_get needs a Pulse variable name such as var_count");
+            }
+            return `__rt.cellGet(${JSON.stringify(arg.name.slice(4))})`;
+          }
+          if (name === "cell_set") {
+            const arg = node.args[0];
+            if (!arg || arg.type !== "id" || !arg.name.startsWith("var_")) {
+              throw new Error("cell_set needs a Pulse variable name such as var_count");
+            }
+            return `__rt.cellSet(${JSON.stringify(arg.name.slice(4))}, ${args[1] || "null"})`;
+          }
+          if (name === "UINT64_C" || name === "INT64_C") return `__rt.int(${args[0] || "0n"})`;
+          if (name === "__builtin_popcountll" || name === "__builtin_popcount") return `__rt.popcount(${args[0] || "0n"})`;
+          if (name === "malloc") return `__rt.malloc(${args[0] || "0n"})`;
+          if (name === "calloc") return `__rt.calloc(${args[0] || "0n"}, ${args[1] || "0n"})`;
+          if (name === "free") return `__rt.free(${args[0] || "null"})`;
+          if (name === "value_random_next") return "__rt.valueRandomNext()";
+          if (name === "value_to_i64") return `__rt.valueToI64(${args[0] || "null"}, ${args[1] || '""'})`;
+          if (name === "value_as_number") return `__rt.valueAsNumber(${args[0] || "null"}, ${args[1] || '""'})`;
+          if (name === "value_integer_from_i64") return `__rt.valueIntegerFromI64(${args[0] || "0n"})`;
+          if (name === "value_float") return `__rt.valueFloat(${args[0] || "0"})`;
+          if (name === "puts") return `__rt.puts(${args.join(", ")})`;
+          if (name === "printf") return `__rt.printf(${args.join(", ")})`;
+          if (name === "fprintf") return `__rt.fprintf(${args.join(", ")})`;
+          if (name === "exit") return `__rt.exit(${args[0] || "1n"})`;
+          if (name === "fflush") return "0n";
+          if (name === "abs") return `__rt.abs(${args[0] || "0n"})`;
+          if (C_MATH_FUNCTIONS.has(name)) return `__rt.${name}(${args.join(", ")})`;
+          return `__rt.call(${JSON.stringify(name)}, [${args.join(", ")}])`;
+        }
+        case "index":
+          return `(${genExpression(node.base)}[${genExpression(node.index)}])`;
+        case "member":
+          return `__rt.member(${genExpression(node.object)}, ${JSON.stringify(node.name)})`;
+        case "un": {
+          if (node.op === "+") return `(${genExpression(node.expr)})`;
+          if (node.op === "&") return `__rt.address(${genExpression(node.expr)})`;
+          if (node.op === "*") return `__rt.deref(${genExpression(node.expr)})`;
+          return `(${node.op}(${genExpression(node.expr)}))`;
+        }
+        case "post":
+          return `((${genExpression(node.expr)})${node.op})`;
+        case "bin":
+          return `(${genExpression(node.left)} ${node.op} ${genExpression(node.right)})`;
+        case "assign":
+          return `(${genExpression(node.target)} ${node.op} ${genExpression(node.value)})`;
+        case "cond":
+          return `((${genExpression(node.test)}) ? (${genExpression(node.yes)}) : (${genExpression(node.no)}))`;
+        case "cast": {
+          const inner = genExpression(node.expr);
+          if (node.stars > 0) return `__rt.toPtr(${inner})`;
+          if (node.typeName === "uintptr_t") return `__rt.uintptr(${inner})`;
+          if (node.typeName === "double" || node.typeName === "float") return `__rt.num(${inner})`;
+          return `__rt.int(${inner})`;
+        }
+        case "sizeof":
+          return `${inlineCSizeof(node.typeName, node.stars)}n`;
+        case "sizeofExpr":
+          return "8n";
+        default:
+          throw new Error(`unsupported C expression '${node.type}'`);
+      }
+    };
+    const genDeclaration = (statement) => {
+      const parts = statement.items.map((item) => {
+        const initial = item.init ? genExpression(item.init) : inlineCDefaultValue(statement.typeName, item.stars);
+        return `${item.name} = ${initial}`;
+      });
+      return `let ${parts.join(", ")}`;
+    };
+    const genBody = (statement) => `{ ${genStatement(statement)} }`;
+    const genStatement = (statement) => {
+      switch (statement.type) {
+        case "block":
+          return `{ ${statement.body.map(genStatement).join("\n")} }`;
+        case "decl":
+          return `${genDeclaration(statement)};`;
+        case "expr":
+          return `${genExpression(statement.expr)};`;
+        case "empty":
+          return ";";
+        case "break":
+          return "break;";
+        case "continue":
+          return "continue;";
+        case "return":
+          throw new Error("return inside inline_c is not supported in the browser preview");
+        case "if":
+          return `if (${genExpression(statement.test)}) ${genBody(statement.thenBranch)}` +
+            (statement.elseBranch ? ` else ${genBody(statement.elseBranch)}` : "");
+        case "for": {
+          let init = "";
+          if (statement.init) {
+            init = statement.init.type === "decl" ? genDeclaration(statement.init) : genExpression(statement.init.expr);
+          }
+          const test = statement.test ? genExpression(statement.test) : "";
+          const update = statement.update ? genExpression(statement.update) : "";
+          return `for (${init}; ${test}; ${update}) ${genBody(statement.body)}`;
+        }
+        case "while":
+          return `while (${genExpression(statement.test)}) ${genBody(statement.body)}`;
+        default:
+          throw new Error(`unsupported C statement '${statement.type}'`);
+      }
+    };
+    const code = genStatement(program);
+    let compiled;
+    try {
+      compiled = new Function("__rt", code);
+    } catch (error) {
+      throw new Error(`generated JavaScript is invalid: ${error.message}`);
+    }
+    INLINE_C_CACHE.set(text, compiled);
+    return compiled;
+  }
+
+  function makeInlineRuntime(interpreter, env, line) {
+    const rt = {
+      int(value) {
+        if (typeof value === "bigint") return value;
+        if (typeof value === "number") return BigInt(Math.trunc(value));
+        if (typeof value === "boolean") return value ? 1n : 0n;
+        throw new PulseError("Runtime error: inline_c expected an integer value.", line);
+      },
+      num(value) {
+        if (typeof value === "number") return value;
+        if (typeof value === "bigint") return Number(value);
+        if (typeof value === "boolean") return value ? 1 : 0;
+        throw new PulseError("Runtime error: inline_c expected a number value.", line);
+      },
+      toPtr(value) {
+        if (Array.isArray(value)) return value;
+        if (value === null) return null;
+        const id = rt.int(value);
+        const block = interpreter.cBlocks.get(id.toString());
+        if (!block) {
+          throw new PulseError("Runtime error: inline_c used an invalid memory handle.", line);
+        }
+        return block;
+      },
+      uintptr(value) {
+        if (Array.isArray(value)) {
+          let id = interpreter.cPointerIds.get(value);
+          if (id === undefined) {
+            id = interpreter.nextCBlock;
+            interpreter.nextCBlock += 1n;
+            interpreter.cBlocks.set(id.toString(), value);
+            interpreter.cPointerIds.set(value, id);
+          }
+          return id;
+        }
+        return rt.int(value);
+      },
+      malloc(bytes) {
+        const count = rt.int(bytes);
+        if (count <= 0n) return null;
+        const words = Number((count + 7n) / 8n);
+        if (!Number.isFinite(words) || words > 200000000) {
+          throw new PulseError("Runtime error: inline_c malloc size is too large for the browser preview.", line);
+        }
+        const block = new Array(words).fill(0n);
+        const id = interpreter.nextCBlock;
+        interpreter.nextCBlock += 1n;
+        interpreter.cBlocks.set(id.toString(), block);
+        interpreter.cPointerIds.set(block, id);
+        return block;
+      },
+      calloc(count, size) {
+        return rt.malloc(rt.int(count) * rt.int(size));
+      },
+      free(value) {
+        if (Array.isArray(value)) {
+          const id = interpreter.cPointerIds.get(value);
+          if (id !== undefined) interpreter.cBlocks.delete(id.toString());
+        }
+        return null;
+      },
+      popcount(value) {
+        let word = BigInt.asUintN(64, rt.int(value));
+        let total = 0n;
+        for (let i = 0; i < 2; i += 1) {
+          let part = Number(word & 0xffffffffn);
+          part = part - ((part >>> 1) & 0x55555555);
+          part = (part & 0x33333333) + ((part >>> 2) & 0x33333333);
+          part = (part + (part >>> 4)) & 0x0f0f0f0f;
+          total += BigInt((part * 0x01010101) >>> 24);
+          word >>= 32n;
+        }
+        return total;
+      },
+      valueRandomNext() {
+        const hi = Math.floor(interpreter.random() * 4294967296);
+        const lo = Math.floor(interpreter.random() * 4294967296);
+        return (BigInt(hi) << 32n) | BigInt(lo);
+      },
+      cellGet(name) {
+        return env.cellFor(name, line).read(line);
+      },
+      cellSet(name, value) {
+        env.cellFor(name, line, true).write(value, line);
+        return value;
+      },
+      valueToI64(value, message) {
+        if (typeof value === "bigint") return value;
+        if (typeof value === "number" && Number.isFinite(value)) return BigInt(Math.trunc(value));
+        if (typeof value === "boolean") return value ? 1n : 0n;
+        const detail = message ? String(message) : "value is not an integer";
+        throw new PulseError(`Runtime error: ${detail}.`, line);
+      },
+      valueAsNumber(value, message) {
+        if (typeof value === "number") return value;
+        if (typeof value === "bigint") return Number(value);
+        if (typeof value === "boolean") return value ? 1 : 0;
+        const detail = message ? String(message) : "value is not a number";
+        throw new PulseError(`Runtime error: ${detail}.`, line);
+      },
+      valueIntegerFromI64(value) {
+        return Number(rt.int(value));
+      },
+      valueFloat(value) {
+        return Number(rt.num(value));
+      },
+      cstring(value) {
+        if (value === null) return "(null)";
+        if (typeof value === "bigint") return value.toString();
+        if (Array.isArray(value)) return "[memory]";
+        return String(value);
+      },
+      format(fmt, args) {
+        let index = 0;
+        return String(fmt).replace(/%[diuoxXfFeEgGcs%]/g, (spec) => {
+          if (spec === "%%") return "%";
+          const value = args[index++];
+          const code = spec[1];
+          if (code === "s") return rt.cstring(value);
+          if (code === "c") return String.fromCharCode(Number(rt.int(value)));
+          if (code === "f" || code === "F") return rt.num(value).toFixed(6);
+          if (code === "e" || code === "E") return rt.num(value).toExponential(6);
+          if (code === "g" || code === "G") return String(rt.num(value));
+          if (code === "x" || code === "X" || code === "o") {
+            const base = code === "o" ? 8 : 16;
+            const text = rt.int(value).toString(base);
+            return code === "X" ? text.toUpperCase() : text;
+          }
+          return rt.cstring(value);
+        });
+      },
+      puts(...args) {
+        interpreter.output.push(rt.cstring(args[0]));
+        return 0n;
+      },
+      printf(...args) {
+        const text = rt.format(args[0], args.slice(1));
+        interpreter.output.push(text.replace(/\n$/, ""));
+        return BigInt(text.length);
+      },
+      fprintf(...args) {
+        const stream = args[0];
+        const text = rt.format(args[1], args.slice(2));
+        if (stream === "stderr") {
+          throw new PulseError(`Runtime error: ${text.replace(/\n$/, "")}`, line);
+        }
+        interpreter.output.push(text.replace(/\n$/, ""));
+        return BigInt(text.length);
+      },
+      exit(code) {
+        throw new PulseError(`Runtime error: inline C called exit(${rt.cstring(code)}).`, line);
+      },
+      abs(value) {
+        if (typeof value === "bigint") return value < 0n ? -value : value;
+        return Math.abs(rt.num(value));
+      },
+      ceil(value) { return Math.ceil(rt.num(value)); },
+      floor(value) { return Math.floor(rt.num(value)); },
+      round(value) { return Math.round(rt.num(value)); },
+      sqrt(value) { return Math.sqrt(rt.num(value)); },
+      fabs(value) { return Math.abs(rt.num(value)); },
+      pow(a, b) { return Math.pow(rt.num(a), rt.num(b)); },
+      sin(value) { return Math.sin(rt.num(value)); },
+      cos(value) { return Math.cos(rt.num(value)); },
+      tan(value) { return Math.tan(rt.num(value)); },
+      log(value) { return Math.log(rt.num(value)); },
+      exp(value) { return Math.exp(rt.num(value)); },
+      fmin(a, b) { return Math.min(rt.num(a), rt.num(b)); },
+      fmax(a, b) { return Math.max(rt.num(a), rt.num(b)); },
+      deref(value) {
+        if (Array.isArray(value)) return value[0];
+        throw new PulseError("Runtime error: inline_c dereference needs a pointer from malloc.", line);
+      },
+      address() {
+        throw new PulseError("Runtime error: inline_c address-of a C local is not supported in the browser preview.", line);
+      },
+      member(object, name) {
+        if (object && typeof object === "object" && name in object) return object[name];
+        throw new PulseError(`Runtime error: inline_c cannot read C member '${name}'.`, line);
+      },
+      call(name) {
+        throw new PulseError(
+          `Runtime error: inline_c cannot call C function '${name}'. The browser preview has no C compiler or C headers.`,
+          line
+        );
+      },
+    };
+    return rt;
+  }
+
   function pathCall(name, args, line) {
     const text = () => toText(args[0]);
     const separator = "/";
@@ -4354,7 +5215,8 @@
     unsupported: [
       "match",
       "generators (yield)",
-      "inline C, inline assembly and c.include",
+      "arbitrary C headers and C library calls from inline_c (common inline C statements, puts, printf and malloc pointers work)",
+      "inline assembly except nop",
       "raw TCP sockets from net.connect (the browser preview gives a local handle only)",
       "very large integers above 2^53",
     ],

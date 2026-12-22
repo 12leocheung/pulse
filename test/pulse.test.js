@@ -260,8 +260,7 @@ test("tool groups", () => {
 test("preview limits give clear messages", () => {
   assert.match(errorOf("match 1 {\n case 1 { output(1) }\n}"), /not supported in the browser preview/);
   assert.match(errorOf('use helpers -> h'), /The module 'helpers' was not found/);
-  assert.match(errorOf("inline_c(\"int x;\")"), /not supported in the browser preview/);
-  assert.match(errorOf("c.include(\"stdio.h\")"), /not supported in the browser preview/);
+  assert.match(errorOf('inline_asm("mov eax, 1")'), /can only skip with nop/);
   assert.match(errorOf("print(\"hi\")"), /Unknown (function|variable) 'print'/);
 });
 
@@ -474,8 +473,66 @@ test("book details", () => {
   assert.equal(outputOf("let volatile status = 0\nstatus = 1\noutput(status)"), "1");
   assert.equal(outputOf("let a = 17\na //= 5\noutput(a)"), "3");
   assert.equal(outputOf("let n = 3\nn **= 2\noutput(n)"), "9");
-  assert.match(errorOf('c.include("stdio.h")'), /not supported in the browser preview/);
-  assert.match(errorOf('inline_c("int x;")'), /not supported in the browser preview/);
+  assert.equal(
+    outputOf('c.include("stdio.h")\ninline_c("puts(\\"Hello from inline C\\");")\ninline_asm("nop")\noutput("done")'),
+    "Hello from inline C\ndone"
+  );
+});
+
+test("inline C runs common statements, pointers and Pulse cells", () => {
+  const source = `
+func count_bits(bits) {
+    let count = 0
+    inline_c('{
+        uint64_t _bits = (uint64_t)value_to_i64(cell_get(var_bits), "");
+        uint64_t _n = (_bits + 63) / 64;
+        uint64_t _total = 0;
+        for (uint64_t _i = 0; _i < _n; _i++) {
+            uint64_t _word = value_random_next();
+            _total += (uint64_t)__builtin_popcountll(_word);
+        }
+        cell_set(var_count, value_integer_from_i64((int64_t)_total));
+    }')
+    return count
+}
+func make_vector() {
+    let handle = 0
+    inline_c('{
+        uint64_t *_p = (uint64_t *)malloc(sizeof(uint64_t) * 4u);
+        _p[0] = 7u;
+        _p[1] = 9u;
+        cell_set(var_handle, value_integer_from_i64((int64_t)(uintptr_t)_p));
+    }')
+    return handle
+}
+func read_vector(vector) {
+    let total = 0
+    inline_c('{
+        uint64_t *_p = (uint64_t *)(uintptr_t)value_to_i64(cell_get(var_vector), "");
+        cell_set(var_total, value_integer_from_i64((int64_t)(_p[0] + _p[1])));
+    }')
+    return total
+}
+inline_c('{
+    int n = 5;
+    while (n > 0) {
+        n--;
+    }
+    printf("count=%d\\n", n);
+}')
+let counts = count_bits(128)
+output(counts >= 0 and counts <= 128)
+let vector = make_vector()
+output(read_vector(vector))
+inline_c('puts("hello from C");')
+`;
+  const result = Pulse.run(source);
+  assert.equal(result.error, null, `unexpected error: ${result.error}`);
+  assert.equal(result.output.join("\n"), "count=0\ntrue\n16\nhello from C");
+  assert.match(
+    Pulse.run('inline_c("made_up_function();")').error,
+    /inline_c cannot call C function 'made_up_function'/
+  );
 });
 
 test("constants and errors", () => {

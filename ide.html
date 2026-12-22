@@ -128,8 +128,11 @@ button.primary:hover{background:#34476f}
       <code>net.connect</code> cannot open a raw TCP socket in a browser: it
       returns a local handle, <code>net.send</code> counts the bytes, and
       <code>net.receive</code> returns an empty text. Not available here:
-      match, generators, inline C, inline assembly, <code>c.include</code>,
-      and integers bigger than 2<sup>53</sup>. The <code>ml</code> library
+      match, generators, arbitrary C headers and C library calls from inline C,
+      inline assembly except <code>nop</code>, and integers bigger than
+      2<sup>53</sup>. Common inline C statements, <code>puts</code>,
+      <code>printf</code>, loops, casts, <code>malloc</code> pointers and the
+      Pulse cell helpers work in a small built-in evaluator. The <code>ml</code> library
       works with small models here; the real compiler is much faster.
       <code>use graphics -&gt; g</code> draws on the canvas above the output.
       The preview cannot wait for a person, so <code>g.key</code> and

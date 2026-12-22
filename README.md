@@ -34,7 +34,9 @@ The preview does not support:
 
 - `match` patterns
 - generators (`yield`)
-- inline C, inline assembly and `c.include`
+- arbitrary C headers and C library calls from `inline_c`: common C statements,
+  `puts`, `printf`, casts, loops, `malloc` pointers and the Pulse cell helpers
+  work in a small built-in evaluator. `inline_asm` accepts `nop` only.
 - raw TCP sockets from `net.connect`: the browser preview returns a local
   handle. `net.send` counts the bytes and `net.receive` returns empty text.
 - integers larger than 2<sup>53</sup>
