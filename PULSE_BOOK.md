@@ -4813,11 +4813,11 @@ let basket_x = 200
 let star_x = 120
 let star_y = 0
 let score = 0
-let last = t.clock()
+let last = t.milliseconds()
 
 loop while g.running() {
-    let now = t.clock()
-    let dt = now - last
+    let now = t.milliseconds()
+    let dt = (now - last) / 1000.0
     if dt > 0.1 {
         dt = 0.1
     }
@@ -4838,6 +4838,9 @@ loop while g.running() {
 g.close()
 ```
 
+The loop reads real time with `t.milliseconds()`. `t.clock()` counts
+processor seconds, so it is for timing work, not for timing a game.
+
 The browser IDE on the Pulse site also runs `use graphics -> g`. It draws on
 a canvas above the output. The page cannot wait for a person, so `g.key` and
 `g.mouse` answer false there, and a loop stops after 240 frames. The real
@@ -4848,6 +4851,29 @@ one window of pixels. It has no images, no sound, no 3D and no buttons: a
 button is a rectangle and a piece of text, and `g.mouse` says when it was
 clicked. On Windows the window needs nothing extra. On other systems the
 graphics group stops with a clear message, and the browser IDE still draws.
+
+### A complete game: Neon Breaker
+
+`examples/neon_breaker.pulse` is a whole arcade game in about 2,100 lines of
+Pulse. It has a title screen, a how-to-play page, ten hand-made brick levels,
+four falling power-ups, combo scoring, particles and screen shake, a pause
+menu, a final boss with moving shots, a victory screen, and a high score kept
+in `neon_breaker_score.txt` between runs. It uses only the `graphics` group,
+`time.milliseconds()` and `file`.
+
+Run it with the real compiler:
+
+```text
+python pulse.py run examples/neon_breaker.pulse
+```
+
+The browser IDE has a "Neon Breaker (full game)" example so you can read the
+code there. The preview cannot read keys, so it shows the title screen and
+stops after 240 frames.
+
+Use `time.milliseconds()` for the time between frames. It is real elapsed
+time. `time.clock()` counts processor seconds, so it is for timing work, not
+for timing a game.
 
 *End of the Pulse Book.*
 

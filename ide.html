@@ -88,11 +88,14 @@ button.primary:hover{background:#34476f}
       The preview cannot wait for a person, so <code>g.key</code> and
       <code>g.mouse</code> answer false here, and a game loop stops after 240
       frames. The real compiler opens a live window with keys and mouse.
+      The <strong>Neon Breaker</strong> example is a complete game; the preview
+      shows its title screen, and the real compiler makes it playable.
     </div>
   </section>
 </main>
 
 <script src="libraries.js"></script>
+<script src="neon_breaker.js"></script>
 <script src="pulse.js"></script>
 <script>
 (function () {
@@ -123,6 +126,10 @@ button.primary:hover{background:#34476f}
     ["Graphics", 'use graphics -> g\n\ng.open("Pulse drawing", 400, 280)\ng.clear("#102030")\ng.circle(320, 60, 34, "gold")\ng.rect(60, 100, 140, 40, "red")\ng.rect(60, 140, 140, 100, "skyblue")\ng.rect(115, 185, 34, 55, "brown")\ng.rect(78, 160, 28, 28, "#ffcc00")\ng.box(60, 100, 140, 140, "white")\ng.text(60, 250, "Hello, graphics!", "white", 18)\ng.show()\ng.close()'],
     ["Machine learning", 'use ml -> nn\n\nlet xs = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]\nlet ys = [[0.0], [1.0], [1.0], [0.0]]\n\nlet net = nn.sequential([nn.dense(2, 6), nn.relu(), nn.dense(6, 1), nn.sigmoid()])\nnet = nn.train(net, xs, ys, 300, 0.5)\n\nloop i in range(4) {\n    output(f"{xs[i][0]} xor {xs[i][1]} = {math.round(nn.predict(net, xs[i])[0] * 100) / 100}")\n}\noutput(f"loss {math.round(nn.evaluate(net, xs, ys) * 10000) / 10000}")']
   ];
+
+  if (window.PulseGameExample) {
+    EXAMPLES.push(["Neon Breaker (full game)", window.PulseGameExample]);
+  }
 
   for (const [label] of EXAMPLES) {
     const option = document.createElement("option");

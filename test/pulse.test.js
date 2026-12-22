@@ -369,3 +369,18 @@ g.close()
     /from 1 to 4096/
   );
 });
+
+
+test("the full Neon Breaker game runs its title screen in the preview", () => {
+  require("../neon_breaker.js");
+  const code = globalThis.PulseGameExample;
+  assert.ok(code && code.length > 50000, "the generated game file is missing");
+  const device = recordingDevice();
+  const result = Pulse.run(code, { graphics: device });
+  assert.equal(result.error, null, `unexpected error: ${result.error}`);
+  const opened = device.calls.find((call) => call[0] === "open");
+  assert.deepEqual(opened, ["open", "Neon Breaker", 960, 640]);
+  const presents = device.calls.filter((call) => call[0] === "present").length;
+  assert.equal(presents, 240);
+  assert.ok(device.calls.length > 1000, "the title screen should draw many shapes");
+});

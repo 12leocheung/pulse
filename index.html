@@ -4443,11 +4443,11 @@ let basket_x = 200
 let star_x = 120
 let star_y = 0
 let score = 0
-let last = t.clock()
+let last = t.milliseconds()
 
 loop while g.running() {
-    let now = t.clock()
-    let dt = now - last
+    let now = t.milliseconds()
+    let dt = (now - last) / 1000.0
     if dt &gt; 0.1 {
         dt = 0.1
     }
@@ -4466,8 +4466,15 @@ loop while g.running() {
     g.show()
 }
 g.close()</code></pre>
+<p>The loop reads real time with <code>t.milliseconds()</code>. <code>t.clock()</code> counts processor seconds, so it is for timing work, not for timing a game.</p>
 <p>The browser IDE on the Pulse site also runs <code>use graphics -&gt; g</code>. It draws on a canvas above the output. The page cannot wait for a person, so <code>g.key</code> and <code>g.mouse</code> answer false there, and a loop stops after 240 frames. The real compiler opens a live window.</p>
 <p>The graphics group is small and flat. It draws shapes, lines, dots and text in one window of pixels. It has no images, no sound, no 3D and no buttons: a button is a rectangle and a piece of text, and <code>g.mouse</code> says when it was clicked. On Windows the window needs nothing extra. On other systems the graphics group stops with a clear message, and the browser IDE still draws.</p>
+<h3>A complete game: Neon Breaker</h3>
+<p><code>examples/neon_breaker.pulse</code> is a whole arcade game in about 2,100 lines of Pulse. It has a title screen, a how-to-play page, ten hand-made brick levels, four falling power-ups, combo scoring, particles and screen shake, a pause menu, a final boss with moving shots, a victory screen, and a high score kept in <code>neon_breaker_score.txt</code> between runs. It uses only the <code>graphics</code> group, <code>time.milliseconds()</code> and <code>file</code>.</p>
+<p>Run it with the real compiler:</p>
+<pre class="code pulse"><code>python pulse.py run examples/neon_breaker.pulse</code></pre>
+<p>The browser IDE has a &quot;Neon Breaker (full game)&quot; example so you can read the code there. The preview cannot read keys, so it shows the title screen and stops after 240 frames.</p>
+<p>Use <code>time.milliseconds()</code> for the time between frames. It is real elapsed time. <code>time.clock()</code> counts processor seconds, so it is for timing work, not for timing a game.</p>
 <p><em>End of the Pulse Book.</em></p>
 <p class="back"><a href="#contents">Back to contents</a></p>
 </article></main></body></html>
