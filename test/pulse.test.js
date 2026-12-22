@@ -248,7 +248,7 @@ test("tool groups", () => {
     outputOf('let d = {"name": "Ada", "age": 36}\noutput(json.encode(d))\noutput(json.decode(json.encode(d))["age"])'),
     '{"name":"Ada","age":36}\n36'
   );
-  assert.equal(outputOf('output(path.join("data", "notes.txt"), path.extension("a.txt"))'), "data\\notes.txt .txt");
+  assert.equal(outputOf('output(path.join("data", "notes.txt"), path.extension("a.txt"))'), "data/notes.txt .txt");
   assert.equal(outputOf('random.seed(42)\nlet r = random.integer(1, 6)\noutput(r >= 1 and r <= 6)'), "true");
   assert.equal(outputOf("output(time.now() > 1600000000)"), "true");
   assert.equal(outputOf("output(time.milliseconds() > 1600000000000)"), "true");
@@ -259,9 +259,195 @@ test("tool groups", () => {
 
 test("preview limits give clear messages", () => {
   assert.match(errorOf("match 1 {\n case 1 { output(1) }\n}"), /not supported in the browser preview/);
-  assert.match(errorOf('use helpers -> h'), /The module 'helpers' is not supported in the browser preview/);
-  assert.match(errorOf('file.save("a.txt", "x")'), /not supported in the browser preview/);
+  assert.match(errorOf('use helpers -> h'), /The module 'helpers' was not found/);
+  assert.match(errorOf("inline_c(\"int x;\")"), /not supported in the browser preview/);
+  assert.match(errorOf("c.include(\"stdio.h\")"), /not supported in the browser preview/);
   assert.match(errorOf("print(\"hi\")"), /Unknown (function|variable) 'print'/);
+});
+
+test("virtual files, folders and path tools", () => {
+  const fs = Pulse.createFileSystem();
+  const result = Pulse.run(`
+output(file.exists("notes.txt"))
+file.save("notes.txt", "hello")
+file.add("notes.txt", " world")
+output(file.load("notes.txt"), file.size("notes.txt"))
+let info = file.info("notes.txt")
+output(info["exists"], info["size"], info["is_file"], info["is_directory"])
+directory.create("projects")
+file.save("projects/a.txt", "A")
+let top = directory.list(".")
+let inside = directory.list("projects")
+output(top contains "notes.txt", top contains "projects")
+output(inside contains "a.txt")
+output(file.exists("projects"), file.info("projects")["is_directory"])
+output(path.join("projects", "a.txt"), path.absolute("projects/a.txt"), path.separator())
+output(file.remove("notes.txt"), file.exists("notes.txt"))
+`, { files: fs });
+  assert.equal(result.error, null, `unexpected error: ${result.error}`);
+  assert.equal(
+    result.output.join("\n"),
+    [
+      "false",
+      "hello world 11",
+      "true 11 true false",
+      "true true",
+      "true",
+      "true true",
+      "projects/a.txt /projects/a.txt /",
+      "true false",
+    ].join("\n")
+  );
+  assert.equal(fs.load("projects/a.txt"), "A");
+  assert.equal(fs.exists("notes.txt"), false);
+
+  fs.createDir("empty");
+  assert.throws(() => fs.removeDir("projects"), /cannot remove directory/);
+  fs.rename("projects/a.txt", "projects/b.txt");
+  assert.equal(fs.load("projects/b.txt"), "A");
+
+  const restored = Pulse.createFileSystem();
+  restored.restore(fs.serialize());
+  assert.equal(restored.load("projects/b.txt"), "A");
+  assert.equal(restored.isDirectory("projects"), true);
+  assert.equal(restored.isDirectory("empty"), true);
+});
+
+test("error messages for missing files and folders", () => {
+  assert.match(errorOf('file.load("missing.txt")'), /cannot open file 'missing\.txt' for reading/);
+  assert.match(errorOf('file.remove("missing.txt")'), /cannot remove file 'missing\.txt'/);
+  assert.match(errorOf('directory.list("missing")'), /cannot list directory 'missing'/);
+  assert.match(errorOf('directory.create("a/b")'), /cannot create directory 'a\/b'/);
+  assert.match(errorOf('file.save("a/b.txt", "x")'), /cannot open file 'a\/b\.txt' for writing/);
+});
+
+test("modules load from the virtual files", () => {
+  const fs = Pulse.createFileSystem();
+  fs.save("numbers.pulse", "func increment(x) { return x + 1 }\n");
+  fs.save("helpers.pulse", "use numbers -> n\nlet factor = 10\nfunc double_after_increment(x) { return n.increment(x) * 2 }\n");
+  const result = Pulse.run(
+    "use helpers -> h\noutput(h.double_after_increment(20))\noutput(h.factor)",
+    { files: fs }
+  );
+  assert.equal(result.error, null, `unexpected error: ${result.error}`);
+  assert.equal(result.output.join("\n"), "42\n10");
+});
+
+test("pointers, fixed arrays and memory tools", () => {
+  assert.equal(
+    outputOf(`
+let:int32[4] values = [10, 20, 30, 40]
+let first = &values[0]
+output(memory.read(first))
+output(memory.read(first + 1))
+let third = first + 2
+output(memory.read(third))
+memory.write(first + 1, 99)
+output(values[1])
+`),
+    "10\n20\n30\n99"
+  );
+  assert.equal(
+    outputOf(`
+let x = 3
+let *y = &x
+output(*y)
+x = 4
+output(*y)
+memory.write(y, 6)
+output(x)
+`),
+    "3\n4\n6"
+  );
+  assert.equal(
+    outputOf(`
+let x = 3
+let y = &x
+let z = *y
+x = 9
+output(z)
+`),
+    "9"
+  );
+  assert.match(errorOf("let:int32[3] values = [1, 2]\noutput(values)"), /requires 3 item\(s\), but received 2/);
+  assert.match(
+    errorOf("let:int32[2] values = [10, 20]\nlet first = &values[0]\noutput(memory.read(first + 2))"),
+    /outside the array bounds/
+  );
+  assert.match(
+    errorOf("func f() {\n let stack value = 123\n return &value\n}\nlet p = f()\noutput(memory.read(p))"),
+    /points to freed memory/
+  );
+  assert.match(
+    errorOf("let item = 12\nlet address = &item\nmemory.free(address)\noutput(item)"),
+    /variable 'item' does not exist \(it was freed\)/
+  );
+  assert.match(
+    errorOf("let x = 3\nlet y = &x\nmemory.free(x)\noutput(y)"),
+    /points to freed memory/
+  );
+  assert.equal(
+    outputOf(`
+let source = 42
+let copied = 0
+let moved = 0
+memory.copy(&copied, &source)
+memory.move(&moved, &source)
+output(copied, moved, source)
+`),
+    "42 42 42"
+  );
+  const heap = Pulse.run(`
+func make_pointer() {
+    let heap value = 456
+    return &value
+}
+let pointer = make_pointer()
+output(memory.read(pointer))
+`);
+  assert.equal(heap.error, null, `unexpected error: ${heap.error}`);
+  assert.equal(heap.output.join("\n"), "456");
+  assert.match(errorOf("let stack temporary = 5"), /only available inside functions/);
+});
+
+test("init checks, time.wait and net tools", () => {
+  assert.equal(outputOf("init.alloc(1024)\ninit.gc(false)\ninit.alignment(64)\noutput(comptime(6 * 7 + 1))"), "43");
+  assert.match(errorOf("init.gc(1)"), /init\.gc expects true or false/);
+  assert.match(errorOf("init.alignment(6)"), /power of two at least sizeof\(void\*\)/);
+  assert.match(errorOf("init.alloc(-1)"), /valid positive byte count/);
+
+  const started = Date.now();
+  assert.equal(outputOf("time.wait(0.05)\noutput(1)"), "1");
+  assert.ok(Date.now() - started >= 35, "time.wait did not pause");
+  assert.match(errorOf("time.wait(-1)"), /zero or more/);
+  assert.match(errorOf("time.wait(86401)"), /limited to one day/);
+
+  const fetched = Pulse.run('output(net.get("https://example.test/x"))', {
+    netGet: (url) => "ok " + url,
+  });
+  assert.equal(fetched.error, null, `unexpected error: ${fetched.error}`);
+  assert.equal(fetched.output.join("\n"), "ok https://example.test/x");
+  assert.match(errorOf('net.get("ftp://example.test/x")'), /supports http/);
+  assert.equal(outputOf('let s = net.connect("127.0.0.1", 80)\nlet sent = net.send(s, "hello")\nlet reply = net.receive(s, 100)\nnet.close(s)\noutput(sent, reply == "")'), "5 true");
+  assert.match(errorOf('net.connect("127.0.0.1", 70000)'), /between 1 and 65535/);
+});
+
+test("operator overloading for equals", () => {
+  assert.equal(
+    outputOf(`
+class Point {
+    let x = 0
+    func equals(this, other) {
+        return this.x == other.x
+    }
+}
+let a = new Point(2)
+let b = new Point(2)
+let c = new Point(3)
+output(a == b, a != b, a == c, a != c)
+`),
+    "true false false true"
+  );
 });
 
 test("multi assignment and swapping", () => {

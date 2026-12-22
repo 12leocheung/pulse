@@ -24,6 +24,22 @@ button,select{font:inherit;font-size:.9rem;color:var(--text);background:#222c40;
 button:hover,select:hover{border-color:var(--accent)}
 button.primary{background:#2b3a5e;border-color:#44598a}
 button.primary:hover{background:#34476f}
+.workspace{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0}
+.files-panel{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:#111827}
+.files-tools{display:flex;flex-wrap:wrap;gap:4px;padding:7px 8px;border-bottom:1px solid var(--line);background:#131c2b}
+.files-tools button{font-size:.76rem;padding:3px 7px;border-radius:7px}
+.file-list{flex:1;overflow:auto;padding:5px 4px;min-height:80px}
+.file-row{display:flex;align-items:center;gap:5px;width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:3px 6px;font:13px/1.45 Consolas,"Cascadia Code",monospace;color:var(--muted);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-row:hover{border-color:#384661;color:var(--text)}
+.file-row.selected{background:#243352;border-color:#44598a;color:var(--text)}
+.file-row .icon{width:13px;flex:none;color:var(--accent)}
+.file-row.directory .icon{color:var(--warn)}
+.file-empty{padding:8px;color:var(--muted);font-size:.78rem;line-height:1.45}
+.editor{display:flex;flex-direction:column;min-height:0;min-width:0}
+.file-bar{display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid #1c2434;background:#0d1420;font:12px/1.5 Consolas,"Cascadia Code",monospace;color:var(--muted)}
+.file-bar #currentFile{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-bar .dirty{color:var(--warn);display:none}
+.file-bar .dirty.on{display:inline}
 .code{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);min-height:0;background:var(--code)}
 #gutter{margin:0;padding:12px 8px 12px 12px;color:#5c6b85;text-align:right;font:14px/1.55 Consolas,"Cascadia Code",monospace;user-select:none;overflow:hidden;border-right:1px solid #1c2434;background:#0a0f18}
 #code{width:100%;height:100%;min-height:320px;resize:none;border:0;outline:none;padding:12px 14px;background:transparent;color:#e7eeff;font:14px/1.55 Consolas,"Cascadia Code",monospace;tab-size:2;white-space:pre;overflow:auto}
@@ -36,7 +52,8 @@ button.primary:hover{background:#34476f}
 #status .bad{color:var(--bad)}
 .note{padding:10px 14px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted);line-height:1.55}
 .note strong{color:var(--text)}
-@media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) minmax(200px,1fr)}}
+@media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(280px,1fr) minmax(200px,1fr)}}
+@media (max-width:620px){.workspace{grid-template-columns:150px minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -58,9 +75,30 @@ button.primary:hover{background:#34476f}
       <button id="download" title="Download as a .pulse file">Download</button>
       <button id="clear" title="Start again">New</button>
     </div>
-    <div class="code">
-      <pre id="gutter">1</pre>
-      <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Pulse program"></textarea>
+    <div class="workspace">
+      <aside class="files-panel" aria-label="Virtual files">
+        <div class="files-tools">
+          <button id="newFile" title="Create a file in the virtual file system">+ File</button>
+          <button id="newFolder" title="Create a folder">+ Folder</button>
+          <button id="saveFile" title="Save the open file (Ctrl+S)">Save</button>
+          <button id="renameFile" title="Rename the selected file or folder">Rename</button>
+          <button id="deleteFile" title="Delete the selected file or empty folder">Delete</button>
+          <button id="uploadFile" title="Upload files from this computer">Upload</button>
+          <button id="downloadFile" title="Export the open file to this computer">Export</button>
+          <input id="uploadInput" type="file" multiple hidden>
+        </div>
+        <div id="fileList" class="file-list" role="listbox" aria-label="Files and folders"></div>
+      </aside>
+      <div class="editor">
+        <div class="file-bar">
+          <span id="currentFile">main.pulse</span>
+          <span id="dirtyMark" class="dirty">* unsaved</span>
+        </div>
+        <div class="code">
+          <pre id="gutter">1</pre>
+          <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Pulse program"></textarea>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -76,14 +114,23 @@ button.primary:hover{background:#34476f}
       <strong>This is a preview.</strong> It runs most of the language that the
       book teaches, in your browser. It is not the real compiler. The real
       compiler builds a fast native program: <code>pulse run file.pulse</code>.
-      <code>use</code> works here: <code>use math -&gt; m</code>,
-      <code>use time -&gt; t</code>, and every library in the Pulse
-      <code>lib</code> folder, including <code>use ml -&gt; nn</code>. Not
-      available here: match, generators, modules that need your own file,
-      pointers and memory tools, files, the network, and integers bigger than
-      2<sup>53</sup>. <code>time.wait</code> returns at once here: a real pause
-      would stop the page. The <code>ml</code> library works with small models
-      here; the real compiler is much faster.
+      The <strong>Files</strong> panel is a virtual file system
+      (<code>file.*</code>, <code>directory.*</code>, <code>path.*</code>).
+      It is saved in this browser, and programs use the same files. To use a
+      module from your own file, add <code>helpers.pulse</code> in the panel
+      and write <code>use helpers -&gt; h</code>. <code>use math</code>,
+      <code>use time</code>, and every library in the Pulse <code>lib</code>
+      folder also work, including <code>use ml -&gt; nn</code>. Pointers and
+      the <code>memory.*</code> tools, stack and heap storage, and
+      <code>init.*</code> checks work too. <code>time.wait</code> pauses for
+      real (up to one day). <code>net.get</code> uses the browser request API,
+      so the server must allow CORS; HTTPS works if the browser allows it.
+      <code>net.connect</code> cannot open a raw TCP socket in a browser: it
+      returns a local handle, <code>net.send</code> counts the bytes, and
+      <code>net.receive</code> returns an empty text. Not available here:
+      match, generators, inline C, inline assembly, <code>c.include</code>,
+      and integers bigger than 2<sup>53</sup>. The <code>ml</code> library
+      works with small models here; the real compiler is much faster.
       <code>use graphics -&gt; g</code> draws on the canvas above the output.
       The preview cannot wait for a person, so <code>g.key</code> and
       <code>g.mouse</code> answer false here, and a game loop stops after 240
@@ -108,6 +155,16 @@ button.primary:hover{background:#34476f}
   const status = document.getElementById("status");
   const runButton = document.getElementById("run");
   const examples = document.getElementById("examples");
+  const fileList = document.getElementById("fileList");
+  const currentFileLabel = document.getElementById("currentFile");
+  const dirtyMark = document.getElementById("dirtyMark");
+  const uploadInput = document.getElementById("uploadInput");
+  const fs = window.Pulse.createFileSystem();
+  const FILES_KEY = "pulse-ide-files";
+  const CURRENT_KEY = "pulse-ide-current";
+  let currentFile = "main.pulse";
+  let selectedPath = "";
+  let dirty = false;
 
   const EXAMPLES = [
     ["Hello", 'output("Hello, world!")\noutput(f"2 + 3 is {2 + 3}")'],
@@ -123,6 +180,8 @@ button.primary:hover{background:#34476f}
     ["Temperature table", 'func to_fahrenheit(celsius) {\n    return celsius * 9 / 5 + 32\n}\nloop c in range(-10, 31, 10) {\n    output(f"{c} C is {to_fahrenheit(c)} F")\n}'],
     ["Time", 'output(f"Seconds since 1970: {time.now()}")\noutput(f"Milliseconds since 1970: {time.milliseconds()}")\nlet started = time.milliseconds()\nlet total = 0\nloop n in range(1, 200001) {\n    total += n\n}\noutput(f"Sum: {total}")\noutput(f"Work took {time.milliseconds() - started} ms")'],
     ["Modules", 'use math -> m\nuse time -> t\n\noutput(m.sqrt(144), m.floor(3.7), m.pi())\noutput(t.now() > 1600000000)\noutput("the same group:", math.round(2.6))'],
+    ["Files and folders", 'file.save("notes.txt", "Hello from Pulse\\n")\nfile.add("notes.txt", "Second line\\n")\noutput(file.load("notes.txt"))\noutput(file.exists("notes.txt"), file.size("notes.txt"))\nlet info = file.info("notes.txt")\noutput(info["size"], info["is_file"], info["is_directory"])\ndirectory.create("projects")\nfile.save("projects/readme.txt", "Demo file")\noutput(directory.list("."))\noutput(directory.list("projects"))\noutput(path.join("projects", "readme.txt"))\noutput(file.remove("notes.txt"), file.exists("notes.txt"))'],
+    ["Pointers and memory", 'let:int32[4] values = [10, 20, 30, 40]\nlet first = &values[0]\noutput(memory.read(first), memory.read(first + 1))\nmemory.write(first + 1, 99)\noutput(values[1])\nlet x = 3\nlet *y = &x\nx = 4\noutput(*y)\nlet a = 10\nlet b = 0\nmemory.copy(&b, &a)\noutput(b)'],
     ["Graphics", 'use graphics -> g\n\ng.open("Pulse drawing", 400, 280)\ng.clear("#102030")\ng.circle(320, 60, 34, "gold")\ng.rect(60, 100, 140, 40, "red")\ng.rect(60, 140, 140, 100, "skyblue")\ng.rect(115, 185, 34, 55, "brown")\ng.rect(78, 160, 28, 28, "#ffcc00")\ng.box(60, 100, 140, 140, "white")\ng.text(60, 250, "Hello, graphics!", "white", 18)\ng.show()\ng.close()'],
     ["Machine learning", 'use ml -> nn\n\nlet xs = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]\nlet ys = [[0.0], [1.0], [1.0], [0.0]]\n\nlet net = nn.sequential([nn.dense(2, 6), nn.relu(), nn.dense(6, 1), nn.sigmoid()])\nnet = nn.train(net, xs, ys, 300, 0.5)\n\nloop i in range(4) {\n    output(f"{xs[i][0]} xor {xs[i][1]} = {math.round(nn.predict(net, xs[i])[0] * 100) / 100}")\n}\noutput(f"loss {math.round(nn.evaluate(net, xs, ys) * 10000) / 10000}")']
   ];
@@ -151,6 +210,257 @@ button.primary:hover{background:#34476f}
     status.className = kind || "";
   }
 
+  function showFileError(error) {
+    setStatus(String(error && error.message ? error.message : error).replace(/^Runtime error: /, ""), "bad");
+  }
+
+  function updateFileLabel() {
+    currentFileLabel.textContent = currentFile || "(no file)";
+    currentFileLabel.title = currentFile || "";
+    dirtyMark.className = dirty ? "dirty on" : "dirty";
+  }
+
+  function persistFiles() {
+    try {
+      window.localStorage.setItem(FILES_KEY, JSON.stringify(fs.serialize()));
+      window.localStorage.setItem(CURRENT_KEY, currentFile || "");
+      window.localStorage.setItem("pulse-ide-code", code.value);
+    } catch (error) {
+      /* storage can be blocked; the files still work in this tab */
+    }
+  }
+
+  function cleanPath(input) {
+    return String(input || "").trim().replace(/\\/g, "/").replace(/^\/+/, "");
+  }
+
+  function baseFolder() {
+    if (selectedPath && fs.isDirectory(selectedPath)) return selectedPath;
+    if (currentFile && currentFile.indexOf("/") >= 0) {
+      return currentFile.slice(0, currentFile.lastIndexOf("/"));
+    }
+    return "";
+  }
+
+  function renderFiles() {
+    if (selectedPath && !fs.exists(selectedPath)) selectedPath = currentFile || "";
+    fileList.textContent = "";
+    const entries = fs.entries();
+    if (entries.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "file-empty";
+      empty.textContent = "No files yet. Use + File to make one.";
+      fileList.appendChild(empty);
+      return;
+    }
+    for (const item of entries) {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "file-row" + (item.directory ? " directory" : "") +
+        ((selectedPath === item.path || (!selectedPath && currentFile === item.path)) ? " selected" : "");
+      row.style.paddingLeft = (6 + Math.max(0, item.depth - 1) * 12) + "px";
+      row.title = item.path + (item.directory ? "/" : "");
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", String(selectedPath === item.path));
+      const icon = document.createElement("span");
+      icon.className = "icon";
+      icon.textContent = item.directory ? "▾" : "·";
+      const name = document.createElement("span");
+      name.textContent = item.name;
+      row.appendChild(icon);
+      row.appendChild(name);
+      row.addEventListener("click", function () {
+        if (item.directory) {
+          selectedPath = item.path;
+          renderFiles();
+          return;
+        }
+        openFile(item.path);
+      });
+      fileList.appendChild(row);
+    }
+  }
+
+  function saveCurrent(announce) {
+    if (!currentFile) return true;
+    try {
+      fs.save(currentFile, code.value);
+      dirty = false;
+      persistFiles();
+      renderFiles();
+      updateFileLabel();
+      if (announce) setStatus("Saved " + currentFile + ".", "ok");
+      return true;
+    } catch (error) {
+      showFileError(error);
+      return false;
+    }
+  }
+
+  function openFile(path) {
+    if (!fs.isFile(path)) return;
+    if (dirty && currentFile && !saveCurrent(false)) return;
+    try {
+      const content = fs.load(path);
+      currentFile = path;
+      selectedPath = path;
+      code.value = content;
+      dirty = false;
+      updateGutter();
+      updateFileLabel();
+      renderFiles();
+      persistFiles();
+      setStatus("Opened " + path + ".", "");
+      code.focus();
+    } catch (error) {
+      showFileError(error);
+    }
+  }
+
+  function createNewFile(pathInput) {
+    const path = cleanPath(pathInput);
+    if (!path) {
+      setStatus("A file needs a name.", "bad");
+      return;
+    }
+    if (dirty && currentFile && !saveCurrent(false)) return;
+    if (fs.exists(path)) {
+      if (fs.isDirectory(path)) {
+        setStatus("A folder already has the name '" + path + "'.", "bad");
+        return;
+      }
+      if (!window.confirm("Replace the file '" + path + "'?")) return;
+    }
+    try {
+      fs.save(path, "");
+      currentFile = path;
+      selectedPath = path;
+      code.value = "";
+      dirty = false;
+      updateGutter();
+      updateFileLabel();
+      persistFiles();
+      renderFiles();
+      setStatus("Created " + path + ".", "ok");
+      code.focus();
+    } catch (error) {
+      showFileError(error);
+    }
+  }
+
+  function createNewFolder(pathInput) {
+    const path = cleanPath(pathInput);
+    if (!path) {
+      setStatus("A folder needs a name.", "bad");
+      return;
+    }
+    try {
+      const made = fs.createDir(path);
+      if (!made) {
+        setStatus("A folder already has the name '" + path + "'.", "bad");
+        return;
+      }
+      selectedPath = path;
+      persistFiles();
+      renderFiles();
+      setStatus("Created folder " + path + ".", "ok");
+    } catch (error) {
+      showFileError(error);
+    }
+  }
+
+  function renameSelected(pathInput) {
+    const target = selectedPath || currentFile;
+    if (!target) {
+      setStatus("Select a file or folder first.", "bad");
+      return;
+    }
+    const next = cleanPath(pathInput);
+    if (!next && pathInput !== null) {
+      setStatus("A new name is needed.", "bad");
+      return;
+    }
+    if (!next || next === target) return;
+    try {
+      fs.rename(target, next);
+      if (currentFile === target || currentFile.indexOf(target + "/") === 0) {
+        currentFile = next + currentFile.slice(target.length);
+      }
+      selectedPath = next;
+      persistFiles();
+      renderFiles();
+      updateFileLabel();
+      setStatus("Renamed " + target + " to " + next + ".", "ok");
+    } catch (error) {
+      showFileError(error);
+    }
+  }
+
+  function deleteSelected() {
+    const target = selectedPath || currentFile;
+    if (!target) {
+      setStatus("Select a file or folder first.", "bad");
+      return;
+    }
+    const isDir = fs.isDirectory(target);
+    const question = isDir
+      ? "Delete the empty folder '" + target + "'?"
+      : "Delete the file '" + target + "'?";
+    if (!window.confirm(question)) return;
+    try {
+      if (isDir) fs.removeDir(target);
+      else fs.remove(target);
+      if (currentFile === target || currentFile.indexOf(target + "/") === 0) {
+        const first = fs.entries().find(function (item) { return !item.directory; });
+        if (first) {
+          currentFile = first.path;
+          code.value = fs.load(first.path);
+        } else {
+          currentFile = "";
+          code.value = "";
+        }
+        dirty = false;
+        updateGutter();
+      }
+      if (selectedPath === target || selectedPath.indexOf(target + "/") === 0) {
+        selectedPath = currentFile || "";
+      }
+      persistFiles();
+      renderFiles();
+      updateFileLabel();
+      setStatus("Deleted " + target + ".", "ok");
+    } catch (error) {
+      showFileError(error);
+    }
+  }
+
+  function readFileText(file) {
+    if (file && typeof file.text === "function") return file.text();
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result)); };
+      reader.onerror = function () { reject(new Error("Could not read " + file.name + ".")); };
+      reader.readAsText(file);
+    });
+  }
+
+  function exportCurrent() {
+    if (!currentFile) {
+      setStatus("Open a file first.", "bad");
+      return;
+    }
+    const name = currentFile.split("/").pop() || "main.pulse";
+    const blob = new Blob([code.value], { type: "text/plain" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+    setStatus("Exported " + name + ". Run it with: pulse run " + name, "ok");
+  }
+
   function showResult(result) {
     if (result.error) {
       const lines = result.output;
@@ -171,6 +481,15 @@ button.primary:hover{background:#34476f}
   }
 
   function run() {
+    if (currentFile) {
+      try {
+        fs.save(currentFile, code.value);
+        dirty = false;
+      } catch (error) {
+        showFileError(error);
+        return null;
+      }
+    }
     screen.style.display = "none";
     const device = window.Pulse.createCanvasDevice
       ? window.Pulse.createCanvasDevice(screen)
@@ -178,16 +497,15 @@ button.primary:hover{background:#34476f}
     const result = window.Pulse.run(code.value, {
       libraries: window.PulseLibraries || null,
       graphics: device,
+      files: fs,
     });
     showResult(result);
     if (!result.error && screen.style.display !== "none") {
       setStatus(status.textContent + " Drawing shown on the canvas.", "ok");
     }
-    try {
-      window.localStorage.setItem("pulse-ide-code", code.value);
-    } catch (error) {
-      /* storage can be blocked; the program still runs */
-    }
+    persistFiles();
+    renderFiles();
+    updateFileLabel();
     return result;
   }
 
@@ -197,10 +515,15 @@ button.primary:hover{background:#34476f}
     setStatus("Output cleared.", "");
   });
   document.getElementById("clear").addEventListener("click", function () {
+    currentFile = "main.pulse";
+    selectedPath = currentFile;
     code.value = 'output("Hello, world!")\n';
+    dirty = true;
     updateGutter();
+    updateFileLabel();
+    renderFiles();
     output.textContent = "Press Run to start your program.";
-    setStatus("Ready.", "");
+    setStatus("Ready. Save or Run to keep main.pulse.", "");
     code.focus();
   });
   document.getElementById("copy").addEventListener("click", function () {
@@ -213,28 +536,85 @@ button.primary:hover{background:#34476f}
     setStatus("Copied the program to the clipboard.", "ok");
     code.setSelectionRange(0, 0);
   });
-  document.getElementById("download").addEventListener("click", function () {
-    const blob = new Blob([code.value], { type: "text/plain" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "main.pulse";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(link.href);
-    setStatus("Downloaded main.pulse. Run it with: pulse run main.pulse", "ok");
+  document.getElementById("download").addEventListener("click", exportCurrent);
+
+  document.getElementById("newFile").addEventListener("click", function () {
+    const base = baseFolder();
+    const name = window.prompt("New file path (for example notes.txt):", base ? base + "/" : "");
+    if (name !== null) createNewFile(name);
+  });
+  document.getElementById("newFolder").addEventListener("click", function () {
+    const base = baseFolder();
+    const name = window.prompt("New folder path (for example projects):", base ? base + "/" : "");
+    if (name !== null) createNewFolder(name);
+  });
+  document.getElementById("saveFile").addEventListener("click", function () { saveCurrent(true); });
+  document.getElementById("renameFile").addEventListener("click", function () {
+    const target = selectedPath || currentFile;
+    if (!target) {
+      setStatus("Select a file or folder first.", "bad");
+      return;
+    }
+    const name = window.prompt("Rename '" + target + "' to:", target);
+    if (name !== null) renameSelected(name);
+  });
+  document.getElementById("deleteFile").addEventListener("click", deleteSelected);
+  document.getElementById("downloadFile").addEventListener("click", exportCurrent);
+  document.getElementById("uploadFile").addEventListener("click", function () { uploadInput.click(); });
+  uploadInput.addEventListener("change", function () {
+    const filesToUpload = Array.from(uploadInput.files || []);
+    if (filesToUpload.length === 0) return;
+    const folder = baseFolder();
+    (async function () {
+      const uploaded = [];
+      for (const file of filesToUpload) {
+        const path = folder ? folder + "/" + file.name : file.name;
+        try {
+          const content = await readFileText(file);
+          fs.save(path, content);
+          uploaded.push(path);
+        } catch (error) {
+          showFileError(error);
+        }
+      }
+      uploadInput.value = "";
+      if (uploaded.length > 0) {
+        selectedPath = uploaded[0];
+        if (!currentFile) {
+          currentFile = uploaded[0];
+          code.value = fs.load(currentFile);
+          dirty = false;
+          updateGutter();
+          updateFileLabel();
+        }
+        persistFiles();
+        renderFiles();
+        setStatus("Uploaded " + uploaded.join(", ") + ".", "ok");
+      }
+    })();
   });
 
   examples.addEventListener("change", function () {
     const found = EXAMPLES.find(function (item) { return item[0] === examples.value; });
     if (!found) return;
     code.value = found[1] + "\n";
+    currentFile = "example.pulse";
+    selectedPath = currentFile;
+    dirty = true;
     updateGutter();
+    updateFileLabel();
+    renderFiles();
     run();
     examples.value = "";
   });
 
-  code.addEventListener("input", updateGutter);
+  code.addEventListener("input", function () {
+    if (!dirty) {
+      dirty = true;
+      updateFileLabel();
+    }
+    updateGutter();
+  });
   code.addEventListener("scroll", function () { gutter.scrollTop = code.scrollTop; });
   code.addEventListener("keydown", function (event) {
     if (event.key === "Tab") {
@@ -249,31 +629,78 @@ button.primary:hover{background:#34476f}
       event.preventDefault();
       run();
     }
+    if (event.key.toLowerCase() === "s" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      saveCurrent(true);
+    }
   });
 
   // A link from the book carries its example in the hash: ide.html#code=...
-  let initial = null;
+  let hashCode = null;
   if (location.hash.startsWith("#code=")) {
     try {
-      initial = decodeURIComponent(location.hash.slice(6));
+      hashCode = decodeURIComponent(location.hash.slice(6));
     } catch (error) {
-      initial = null;
+      hashCode = null;
     }
   }
-  if (initial === null) {
-    try {
-      initial = window.localStorage.getItem("pulse-ide-code");
-    } catch (error) {
-      initial = null;
+  const defaultCode = 'output("Hello, world!")\n\nlet name = "Ada"\noutput(f"2 + 2 is {2 + 2}, {name}")\n\nloop n in range(3) {\n    output("turn", n + 1)\n}\n';
+  let storedFs = false;
+  try {
+    const raw = window.localStorage.getItem(FILES_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data && (Array.isArray(data.files) || Array.isArray(data.directories))) {
+        fs.restore(data);
+        storedFs = true;
+      }
     }
+  } catch (error) {
+    storedFs = false;
   }
-  if (initial === null) {
-    initial = 'output("Hello, world!")\n\nlet name = "Ada"\noutput(f"2 + 2 is {2 + 2}, {name}")\n\nloop n in range(3) {\n    output("turn", n + 1)\n}\n';
-  }
-  code.value = initial;
-  updateGutter();
 
-  if (/[?&]run=1/.test(location.search) || initial !== null) {
+  if (hashCode !== null) {
+    currentFile = "example.pulse";
+    selectedPath = currentFile;
+    code.value = hashCode;
+    fs.save(currentFile, code.value);
+    dirty = false;
+  } else if (storedFs) {
+    let savedCurrent = "";
+    try { savedCurrent = window.localStorage.getItem(CURRENT_KEY) || ""; } catch (error) { savedCurrent = ""; }
+    if (savedCurrent && fs.isFile(savedCurrent)) {
+      currentFile = savedCurrent;
+    } else if (fs.isFile("main.pulse")) {
+      currentFile = "main.pulse";
+    } else {
+      const first = fs.entries().find(function (item) { return !item.directory; });
+      currentFile = first ? first.path : "main.pulse";
+    }
+    if (fs.isFile(currentFile)) {
+      code.value = fs.load(currentFile);
+    } else {
+      let legacy = null;
+      try { legacy = window.localStorage.getItem("pulse-ide-code"); } catch (error) { legacy = null; }
+      code.value = legacy === null ? defaultCode : legacy;
+      fs.save(currentFile, code.value);
+    }
+    selectedPath = currentFile;
+    dirty = false;
+  } else {
+    currentFile = "main.pulse";
+    selectedPath = currentFile;
+    let legacy = null;
+    try { legacy = window.localStorage.getItem("pulse-ide-code"); } catch (error) { legacy = null; }
+    code.value = legacy === null ? defaultCode : legacy;
+    fs.save(currentFile, code.value);
+    dirty = false;
+  }
+  updateGutter();
+  updateFileLabel();
+  renderFiles();
+  persistFiles();
+
+  if (/[?&]run=1/.test(location.search) || hashCode !== null) {
     run();
   }
   code.focus();

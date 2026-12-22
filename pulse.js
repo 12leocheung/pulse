@@ -366,8 +366,8 @@
             const next = this.peek(1);
             const moduleName = next && next.value ? next.value : "that name";
             throw new PulseError(
-              `The module '${moduleName}' ${NOT_IN_PREVIEW}. The preview has no files. ` +
-                "Use math, use time, or one of the libraries in lib/. The real Pulse compiler reads module files.",
+              `The module '${moduleName}' was not found. Add ${moduleName}.pulse in the Files panel, ` +
+                "or use math, use time, or one of the libraries in lib/.",
               token.line
             );
           }
@@ -410,9 +410,15 @@
         declaredType = this.typeText();
       }
 
-      const names = [this.expectName()];
+      const names = [];
+      const pointerNames = [];
+      const firstPointer = this.accept("*");
+      names.push(this.expectName());
+      pointerNames.push(firstPointer);
       while (this.accept(",")) {
+        const pointer = this.accept("*");
         names.push(this.expectName());
+        pointerNames.push(pointer);
       }
 
       const values = [];
@@ -431,6 +437,7 @@
         storage,
         declaredType,
         names,
+        pointerNames,
         values,
         line: this.peek().line,
       };
@@ -734,7 +741,12 @@
         return { type: "unary", operator: "~", operand: this.unary() };
       }
       if (token.type === "op" && token.value === "&") {
-        throw new PulseError(`Address-of ${NOT_IN_PREVIEW}. Use the real compiler.`, token.line);
+        this.next();
+        return { type: "unary", operator: "&", operand: this.unary(), line: token.line };
+      }
+      if (token.type === "op" && token.value === "*") {
+        this.next();
+        return { type: "unary", operator: "*", operand: this.unary(), line: token.line };
       }
       if (token.type === "name" && token.value === "new") {
         this.next();
@@ -1017,6 +1029,428 @@
     }
   }
 
+  /* --------------------------- Virtual files -------------------------- */
+
+  function normalizeVirtualPath(input, line) {
+    let raw = input === null || input === undefined ? "" : String(input);
+    raw = raw.replace(/\\/g, "/");
+    const parts = [];
+    for (const part of raw.split("/")) {
+      if (part === "" || part === ".") continue;
+      if (part === "..") {
+        if (parts.length === 0) {
+          throw new PulseError("Runtime error: path is outside the file system.", line);
+        }
+        parts.pop();
+        continue;
+      }
+      parts.push(part);
+    }
+    return parts.join("/");
+  }
+
+  // A small browser file system. The IDE saves it in localStorage, and a
+  // program runs with the same files that are shown in the Files panel.
+  function createFileSystem() {
+    const files = new Map();
+    const directories = new Map();
+    let rootModified = Math.floor(Date.now() / 1000);
+    const encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+    const byteLength = (text) => {
+      const value = String(text);
+      if (encoder) return encoder.encode(value).length;
+      return typeof Buffer !== "undefined" ? Buffer.byteLength(value, "utf8") : value.length;
+    };
+    const stamp = () => Math.floor(Date.now() / 1000);
+    const parentOf = (path) => {
+      const at = path.lastIndexOf("/");
+      return at < 0 ? "" : path.slice(0, at);
+    };
+    const nameOf = (path) => {
+      const at = path.lastIndexOf("/");
+      return at < 0 ? path : path.slice(at + 1);
+    };
+    const fail = (message, line) => {
+      throw new PulseError("Runtime error: " + message, line);
+    };
+    const normalize = (path, line) => normalizeVirtualPath(path, line);
+
+    function info(path, line) {
+      let resolved = "";
+      try {
+        resolved = normalize(path, line);
+      } catch (error) {
+        return { exists: false, size: 0, is_file: false, is_directory: false, modified: 0 };
+      }
+      if (resolved === "") {
+        return { exists: true, size: 0, is_file: false, is_directory: true, modified: rootModified };
+      }
+      if (files.has(resolved)) {
+        const item = files.get(resolved);
+        return {
+          exists: true,
+          size: byteLength(item.content),
+          is_file: true,
+          is_directory: false,
+          modified: item.modified,
+        };
+      }
+      if (directories.has(resolved)) {
+        return {
+          exists: true,
+          size: 0,
+          is_file: false,
+          is_directory: true,
+          modified: directories.get(resolved).modified,
+        };
+      }
+      return { exists: false, size: 0, is_file: false, is_directory: false, modified: 0 };
+    }
+
+    function writeFile(path, content, append, line) {
+      const raw = String(path);
+      const resolved = normalize(path, line);
+      if (resolved === "" || directories.has(resolved)) {
+        fail(`cannot open file '${raw}' for writing.`, line);
+      }
+      const parent = parentOf(resolved);
+      if (parent !== "" && !directories.has(parent)) {
+        fail(`cannot open file '${raw}' for writing.`, line);
+      }
+      const text = String(content);
+      const old = files.get(resolved);
+      const next = append ? ((old ? old.content : "") + text) : text;
+      files.set(resolved, { content: next, modified: stamp() });
+      rootModified = stamp();
+      return byteLength(text);
+    }
+
+    return {
+      exists(path, line = null) {
+        return info(path, line).exists;
+      },
+      isFile(path, line = null) {
+        return !!info(path, line).is_file;
+      },
+      isDirectory(path, line = null) {
+        return !!info(path, line).is_directory;
+      },
+      info,
+      size(path, line = null) {
+        const result = info(path, line);
+        if (!result.exists) fail(`cannot read file information for '${path}'.`, line);
+        return result.size;
+      },
+      load(path, line = null) {
+        const raw = String(path);
+        const resolved = normalize(path, line);
+        if (resolved === "" || !files.has(resolved)) {
+          fail(`cannot open file '${raw}' for reading.`, line);
+        }
+        return files.get(resolved).content;
+      },
+      save(path, content, line = null) {
+        return writeFile(path, content, false, line);
+      },
+      add(path, content, line = null) {
+        return writeFile(path, content, true, line);
+      },
+      remove(path, line = null) {
+        const raw = String(path);
+        const resolved = normalize(path, line);
+        if (resolved === "" || directories.has(resolved) || !files.has(resolved)) {
+          fail(`cannot remove file '${raw}'.`, line);
+        }
+        files.delete(resolved);
+        rootModified = stamp();
+        return true;
+      },
+      createDir(path, line = null) {
+        const raw = String(path);
+        const resolved = normalize(path, line);
+        if (resolved === "") return false;
+        if (directories.has(resolved)) return false;
+        if (files.has(resolved)) fail(`cannot create directory '${raw}'.`, line);
+        const parent = parentOf(resolved);
+        if (parent !== "" && !directories.has(parent)) {
+          fail(`cannot create directory '${raw}'.`, line);
+        }
+        directories.set(resolved, { modified: stamp() });
+        rootModified = stamp();
+        return true;
+      },
+      listDir(path, line = null) {
+        const raw = String(path);
+        const resolved = normalize(path, line);
+        if (resolved !== "" && !directories.has(resolved)) {
+          fail(`cannot list directory '${raw}'.`, line);
+        }
+        const prefix = resolved === "" ? "" : resolved + "/";
+        const names = new Set();
+        for (const key of files.keys()) {
+          if (key.startsWith(prefix)) {
+            const rest = key.slice(prefix.length);
+            if (!rest.includes("/")) names.add(rest);
+          }
+        }
+        for (const key of directories.keys()) {
+          if (key.startsWith(prefix)) {
+            const rest = key.slice(prefix.length);
+            if (!rest.includes("/")) names.add(rest);
+          }
+        }
+        return [...names].sort();
+      },
+      removeDir(path, line = null) {
+        const raw = String(path);
+        const resolved = normalize(path, line);
+        if (resolved === "" || !directories.has(resolved)) {
+          fail(`cannot remove directory '${raw}'.`, line);
+        }
+        const prefix = resolved + "/";
+        for (const key of files.keys()) if (key.startsWith(prefix)) fail(`cannot remove directory '${raw}'.`, line);
+        for (const key of directories.keys()) if (key.startsWith(prefix)) fail(`cannot remove directory '${raw}'.`, line);
+        directories.delete(resolved);
+        rootModified = stamp();
+        return true;
+      },
+      rename(oldPath, newPath, line = null) {
+        const rawOld = String(oldPath);
+        const rawNew = String(newPath);
+        const from = normalize(oldPath, line);
+        const to = normalize(newPath, line);
+        if (from === "" || to === "" || from === to) fail(`cannot rename '${rawOld}' to '${rawNew}'.`, line);
+        if (files.has(from) || directories.has(from)) {
+          if (files.has(to) || directories.has(to)) {
+            fail(`cannot rename '${rawOld}' to '${rawNew}': the new name already exists.`, line);
+          }
+          const parent = parentOf(to);
+          if (parent !== "" && !directories.has(parent)) {
+            fail(`cannot rename '${rawOld}' to '${rawNew}'.`, line);
+          }
+          if (files.has(from)) {
+            const item = files.get(from);
+            files.delete(from);
+            files.set(to, { content: item.content, modified: stamp() });
+          } else {
+            const movedDirs = [...directories.keys()].filter((key) => key === from || key.startsWith(from + "/"));
+            const movedFiles = [...files.keys()].filter((key) => key.startsWith(from + "/"));
+            for (const key of movedDirs) directories.delete(key);
+            for (const key of movedFiles) files.delete(key);
+            for (const key of movedDirs) {
+              const target = to + key.slice(from.length);
+              directories.set(target, { modified: stamp() });
+            }
+            for (const key of movedFiles) {
+              const target = to + key.slice(from.length);
+              const item = files.get(key);
+              files.set(target, { content: item.content, modified: stamp() });
+            }
+            directories.set(to, { modified: stamp() });
+          }
+          rootModified = stamp();
+          return true;
+        }
+        fail(`cannot rename '${rawOld}': it does not exist.`, line);
+      },
+      entries() {
+        const out = [];
+        for (const [path, item] of directories) {
+          out.push({
+            path,
+            name: nameOf(path),
+            directory: true,
+            size: 0,
+            modified: item.modified,
+            depth: path.split("/").length,
+            parent: parentOf(path),
+          });
+        }
+        for (const [path, item] of files) {
+          out.push({
+            path,
+            name: nameOf(path),
+            directory: false,
+            size: byteLength(item.content),
+            modified: item.modified,
+            depth: path.split("/").length,
+            parent: parentOf(path),
+          });
+        }
+        out.sort((a, b) => a.path.localeCompare(b.path));
+        return out;
+      },
+      serialize() {
+        return {
+          version: 1,
+          rootModified,
+          directories: [...directories.entries()].map(([path, item]) => [path, item.modified]),
+          files: [...files.entries()].map(([path, item]) => [path, item.content, item.modified]),
+        };
+      },
+      restore(data) {
+        files.clear();
+        directories.clear();
+        if (!data || typeof data !== "object") return;
+        if (typeof data.rootModified === "number") rootModified = data.rootModified;
+        if (Array.isArray(data.directories)) {
+          for (const item of data.directories) {
+            if (!Array.isArray(item) || typeof item[0] !== "string") continue;
+            let path;
+            try {
+              path = normalizeVirtualPath(item[0]);
+            } catch (error) {
+              continue;
+            }
+            if (path) directories.set(path, { modified: Number(item[1]) || 0 });
+          }
+        }
+        if (Array.isArray(data.files)) {
+          for (const item of data.files) {
+            if (!Array.isArray(item) || typeof item[0] !== "string") continue;
+            let path;
+            try {
+              path = normalizeVirtualPath(item[0]);
+            } catch (error) {
+              continue;
+            }
+            if (!path) continue;
+            const parent = parentOf(path);
+            if (parent !== "" && !directories.has(parent)) {
+              const parts = parent.split("/");
+              let current = "";
+              for (const part of parts) {
+                current = current ? current + "/" + part : part;
+                if (!directories.has(current)) directories.set(current, { modified: stamp() });
+              }
+            }
+            files.set(path, { content: String(item[1] === undefined ? "" : item[1]), modified: Number(item[2]) || 0 });
+          }
+        }
+      },
+    };
+  }
+
+  /* ---------------------------- Memory pointers ----------------------- */
+
+  class PulsePointer {
+    constructor(target) {
+      this.target = target;
+    }
+  }
+
+  function pointerIsValid(pointer) {
+    if (!(pointer instanceof PulsePointer) || !pointer.target) return false;
+    const target = pointer.target;
+    if (target.kind === "cell") return !!(target.cell && target.cell.alive);
+    if (target.kind === "item") return !target.cell || target.cell.alive;
+    return false;
+  }
+
+  function readPointerValue(pointer, line) {
+    if (!(pointer instanceof PulsePointer)) {
+      throw new PulseError("Runtime error: dereference requires a valid memory address.", line);
+    }
+    const target = pointer.target;
+    if (!pointerIsValid(pointer)) {
+      throw new PulseError("Runtime error: invalid memory address (points to freed memory).", line);
+    }
+    if (target.kind === "cell") return target.cell.read(line);
+    if (target.kind === "item") {
+      const array = target.array;
+      if (!Array.isArray(array) && !(array instanceof PulseTuple)) {
+        throw new PulseError("Runtime error: pointer does not refer to an array.", line);
+      }
+      const items = Array.isArray(array) ? array : array.items;
+      if (target.index < 0 || target.index >= items.length) {
+        throw new PulseError("Runtime error: pointer is outside the array bounds.", line);
+      }
+      return Array.isArray(array) ? array[target.index] : array.items[target.index];
+    }
+    throw new PulseError("Runtime error: invalid memory address.", line);
+  }
+
+  function writePointerValue(pointer, value, line) {
+    if (!(pointer instanceof PulsePointer)) {
+      throw new PulseError("Runtime error: memory.write needs a memory address.", line);
+    }
+    const target = pointer.target;
+    if (!pointerIsValid(pointer)) {
+      throw new PulseError("Runtime error: invalid memory address (points to freed memory).", line);
+    }
+    if (target.kind === "cell") {
+      target.cell.write(value, line);
+      return;
+    }
+    if (target.kind === "item") {
+      const array = target.array;
+      if (!Array.isArray(array)) {
+        throw new PulseError("Runtime error: pointer does not refer to a mutable array.", line);
+      }
+      if (target.index < 0 || target.index >= array.length) {
+        throw new PulseError("Runtime error: pointer is outside the array bounds.", line);
+      }
+      array[target.index] = value;
+      return;
+    }
+    throw new PulseError("Runtime error: invalid memory address.", line);
+  }
+
+  function freePointerValue(pointer, line) {
+    if (!(pointer instanceof PulsePointer)) {
+      throw new PulseError("Runtime error: free(value) expects a memory address; use free(variable) to remove a variable.", line);
+    }
+    if (!pointerIsValid(pointer)) {
+      throw new PulseError("Runtime error: invalid memory address (points to freed memory).", line);
+    }
+    const target = pointer.target;
+    if (target.cell) {
+      target.cell.alive = false;
+      target.cell.value = null;
+      target.cell.alias = null;
+    }
+  }
+
+  class PulseCell {
+    constructor(value, constant = false, heap = false, name = "") {
+      this.value = value;
+      this.constant = constant;
+      this.heap = heap;
+      this.name = name;
+      this.alive = true;
+      this.alias = null;
+    }
+    read(line) {
+      if (!this.alive) {
+        throw new PulseError(`Runtime error: variable '${this.name}' does not exist (it was freed).`, line);
+      }
+      if (this.alias) return readPointerValue(this.alias, line);
+      if (this.value instanceof PulsePointer && !pointerIsValid(this.value)) {
+        throw new PulseError(`Runtime error: variable '${this.name}' points to freed memory.`, line);
+      }
+      return this.value;
+    }
+    write(value, line) {
+      if (!this.alive) {
+        throw new PulseError(`Runtime error: variable '${this.name}' does not exist (it was freed).`, line);
+      }
+      if (this.constant) {
+        throw new PulseError(`Runtime error: cannot change constant '${this.name}'.`, line);
+      }
+      if (this.alias) {
+        writePointerValue(this.alias, value, line);
+        return;
+      }
+      this.value = value;
+    }
+    release() {
+      if (this.heap || !this.alive) return;
+      this.alive = false;
+      this.value = null;
+      this.alias = null;
+    }
+  }
+
   function isCollection(value) {
     return Array.isArray(value) || value instanceof PulseTuple ||
       value instanceof PulseDict || value instanceof PulseSet;
@@ -1035,6 +1469,7 @@
     if (value instanceof PulseObject) return value.className;
     if (value instanceof PulseIterator) return "iterator";
     if (value instanceof PulseClass) return "class";
+    if (value instanceof PulsePointer) return "mem";
     return "value";
   }
 
@@ -1068,6 +1503,7 @@
     if (value instanceof PulseObject) {
       return `[${value.className}]`;
     }
+    if (value instanceof PulsePointer) return "[memory: address]";
     return String(value);
   }
 
@@ -1115,6 +1551,11 @@
       for (const item of left.set) if (!right.set.has(item)) return false;
       return true;
     }
+    if (left instanceof PulsePointer && right instanceof PulsePointer) {
+      if (left.target.kind !== right.target.kind) return false;
+      if (left.target.kind === "cell") return left.target.cell === right.target.cell;
+      return left.target.array === right.target.array && left.target.index === right.target.index;
+    }
     return false;
   }
 
@@ -1148,50 +1589,59 @@
   class Environment {
     constructor(parent = null) {
       this.parent = parent;
-      this.values = new Map();
-      this.constants = new Set();
+      this.cells = new Map();
     }
-    define(name, value, constant = false) {
-      this.values.set(name, value);
-      if (constant) this.constants.add(name);
-      else this.constants.delete(name);
+    define(name, value, constant = false, options = {}) {
+      const cell = new PulseCell(value, constant, !!options.heap, name);
+      this.cells.set(name, cell);
+      return cell;
+    }
+    defineAlias(name, pointer, constant = false) {
+      const cell = new PulseCell(null, constant, false, name);
+      cell.alias = pointer;
+      this.cells.set(name, cell);
+      return cell;
     }
     has(name) {
-      return this.values.has(name) || (this.parent ? this.parent.has(name) : false);
+      return this.cells.has(name) || (this.parent ? this.parent.has(name) : false);
     }
-    lookup(name) {
-      if (this.values.has(name)) return this.values.get(name);
-      if (this.parent) return this.parent.lookup(name);
-      throw new PulseError(`Unknown variable '${name}'. Declare it with let or assign it first.`);
-    }
-    owner(name) {
-      if (this.values.has(name)) return this;
-      if (this.parent) return this.parent.owner(name);
-      return null;
-    }
-    assign(name, value, line) {
-      const owner = this.owner(name);
-      if (!owner) {
+    cellFor(name, line, forAssign = false) {
+      if (this.cells.has(name)) return this.cells.get(name);
+      if (this.parent) return this.parent.cellFor(name, line, forAssign);
+      if (forAssign) {
         throw new PulseError(
           `Cannot assign to undeclared variable '${name}'. Declare it first with let or const.`,
           line
         );
       }
-      if (owner.constants.has(name)) {
-        throw new PulseError(`Runtime error: cannot change constant '${name}'.`, line);
-      }
-      owner.values.set(name, value);
+      throw new PulseError(
+        `Unknown variable '${name}'. Declare it with let or assign it first.`,
+        line
+      );
+    }
+    lookup(name, line) {
+      return this.cellFor(name, line, false).read(line);
+    }
+    assign(name, value, line) {
+      this.cellFor(name, line, true).write(value, line);
+    }
+    releaseLocals() {
+      for (const cell of this.cells.values()) cell.release();
     }
   }
 
   class Interpreter {
-    constructor(graphicsDevice) {
+    constructor(graphicsDevice, files, options) {
       this.globals = new Environment();
       this.output = [];
       this.classes = new Map();
       this.enums = new Map();
       this.random = makeRandom(20261213);
       this.graphics = new GraphicsState(graphicsDevice || null);
+      this.files = files || createFileSystem();
+      this.netGet = options && typeof options.netGet === "function" ? options.netGet : null;
+      this.netHandles = new Map();
+      this.nextNetHandle = 1000;
       this.introspect();
     }
 
@@ -1236,6 +1686,18 @@
     execute(statement, env) {
       switch (statement.type) {
         case "declare": {
+          if (env === this.globals && statement.storage === "stack") {
+            throw new PulseError("Runtime error: stack storage is only available inside functions.", statement.line);
+          }
+          if (statement.names.length === 1 && statement.values.length === 1 &&
+              statement.values[0].type === "unary" && statement.values[0].operator === "*") {
+            const pointer = this.evaluate(statement.values[0].operand, env);
+            if (!(pointer instanceof PulsePointer)) {
+              throw new PulseError("Runtime error: dereference requires a valid memory address.", statement.line);
+            }
+            env.defineAlias(statement.names[0], pointer, !statement.mutable);
+            return;
+          }
           let value;
           if (statement.values.length === 0) {
             value = null;
@@ -1244,14 +1706,28 @@
           } else {
             value = new PulseTuple(statement.values.map((item) => this.evaluate(item, env)));
           }
+          if (statement.declaredType) {
+            const fixed = /^(.+)\[(\d+)\]$/.exec(statement.declaredType);
+            if (fixed) {
+              const required = Number(fixed[2]);
+              const items = Array.isArray(value) ? value : (value instanceof PulseTuple ? value.items : null);
+              if (!items || items.length !== required) {
+                throw new PulseError(
+                  `Runtime error: fixed-size array ${statement.declaredType} requires ${required} item(s), but received ${items ? items.length : 0}.`,
+                  statement.line
+                );
+              }
+            }
+          }
+          const heap = statement.storage === "heap";
           if (statement.names.length === 1) {
-            env.define(statement.names[0], value, !statement.mutable);
+            env.define(statement.names[0], value, !statement.mutable, { heap });
           } else if (value instanceof PulseTuple) {
             statement.names.forEach((name, index) => {
-              env.define(name, value.items[index], !statement.mutable);
+              env.define(name, value.items[index], !statement.mutable, { heap });
             });
           } else {
-            statement.names.forEach((name) => env.define(name, value, !statement.mutable));
+            statement.names.forEach((name) => env.define(name, value, !statement.mutable, { heap }));
           }
           return;
         }
@@ -1494,6 +1970,65 @@
       throw new PulseError("This is not a place where a value can go.", target.line);
     }
 
+    addressOf(node, env) {
+      if (node.type === "variable") {
+        const cell = env.cellFor(node.name, node.line);
+        return new PulsePointer({ kind: "cell", cell });
+      }
+      if (node.type === "index") {
+        const index = this.evaluate(node.index, env);
+        if (typeof index !== "number" || !Number.isInteger(index)) {
+          throw new PulseError("Runtime error: an array pointer needs a whole number index.", node.line);
+        }
+        let baseCell = null;
+        let array;
+        if (node.object.type === "variable") {
+          baseCell = env.cellFor(node.object.name, node.line);
+          array = baseCell.read(node.line);
+        } else {
+          array = this.evaluate(node.object, env);
+        }
+        if (!Array.isArray(array) && !(array instanceof PulseTuple)) {
+          throw new PulseError("Runtime error: pointer does not refer to an array.", node.line);
+        }
+        const items = Array.isArray(array) ? array : array.items;
+        let position = index;
+        if (position < 0) position += items.length;
+        if (position < 0 || position >= items.length) {
+          throw new PulseError("Runtime error: pointer is outside the array bounds.", node.line);
+        }
+        return new PulsePointer({ kind: "item", cell: baseCell, array, index: position });
+      }
+      throw new PulseError("Address-of needs a variable or a list item.", node.line);
+    }
+
+    offsetPointer(pointer, amount, line) {
+      if (!(pointer instanceof PulsePointer) || pointer.target.kind !== "item") {
+        throw new PulseError("Runtime error: pointer arithmetic needs an array item pointer.", line);
+      }
+      if (!Number.isInteger(amount)) {
+        throw new PulseError("Runtime error: pointer arithmetic needs a whole number.", line);
+      }
+      if (!pointerIsValid(pointer)) {
+        throw new PulseError("Runtime error: invalid memory address (points to freed memory).", line);
+      }
+      const target = pointer.target;
+      const items = Array.isArray(target.array) ? target.array : target.array.items;
+      const index = target.index + amount;
+      if (index < 0 || index >= items.length) {
+        throw new PulseError("Runtime error: pointer is outside the array bounds.", line);
+      }
+      return new PulsePointer({ kind: "item", cell: target.cell, array: target.array, index });
+    }
+
+    overloadEquals(left, right, line) {
+      if (!(left instanceof PulseObject)) return undefined;
+      const method = this.findMethod(left.className, "equals");
+      if (!method) return undefined;
+      const result = this.invokeMethod(method, left, [{ name: null, value: right }], line);
+      return truthy(result);
+    }
+
     /* ----------------------------- evaluation ------------------------- */
 
     evaluate(node, env) {
@@ -1529,6 +2064,11 @@
         case "binary":
           return this.binaryNode(node, env);
         case "unary": {
+          if (node.operator === "&") return this.addressOf(node.operand, env);
+          if (node.operator === "*") {
+            const pointer = this.evaluate(node.operand, env);
+            return readPointerValue(pointer, node.line);
+          }
           const value = this.evaluate(node.operand, env);
           if (node.operator === "-") {
             if (typeof value !== "number") {
@@ -1573,7 +2113,7 @@
     }
 
     lookupName(name, env, line) {
-      if (env.has(name)) return env.lookup(name);
+      if (env.has(name)) return env.lookup(name, line);
       if (this.enums.has(name)) return this.enums.get(name);
       if (this.classes.has(name)) return this.classes.get(name);
       if (name === "print") {
@@ -1639,6 +2179,9 @@
     }
 
     binary(operator, left, right, line) {
+      if (left instanceof PulsePointer && (operator === "+" || operator === "-") && typeof right === "number") {
+        return this.offsetPointer(left, operator === "+" ? right : -right, line);
+      }
       switch (operator) {
         case "+":
           if (typeof left === "string" && typeof right === "string") return left + right;
@@ -1678,10 +2221,14 @@
             return Math.pow(left, right);
           }
           throw new PulseError("Runtime error: operator ** requires a number.", line);
-        case "==":
-          return valuesEqual(left, right);
-        case "!=":
-          return !valuesEqual(left, right);
+        case "==": {
+          const overloaded = this.overloadEquals(left, right, line);
+          return overloaded === undefined ? valuesEqual(left, right) : overloaded;
+        }
+        case "!=": {
+          const overloaded = this.overloadEquals(left, right, line);
+          return overloaded === undefined ? !valuesEqual(left, right) : !overloaded;
+        }
         case "<":
         case "<=":
         case ">":
@@ -1877,6 +2424,30 @@
       return object;
     }
 
+    memoryFree(raw, env, line) {
+      if (raw.type === "variable") {
+        const cell = env.cellFor(raw.name, line);
+        const value = cell.read(line);
+        if (value instanceof PulsePointer) {
+          freePointerValue(value, line);
+        } else {
+          cell.alive = false;
+          cell.value = null;
+          cell.alias = null;
+        }
+        return null;
+      }
+      const value = this.evaluate(raw, env);
+      if (value instanceof PulsePointer) {
+        freePointerValue(value, line);
+        return null;
+      }
+      throw new PulseError(
+        "Runtime error: free(value) expects a memory address; use free(variable) to remove a variable.",
+        line
+      );
+    }
+
     /* ------------------------------ calls ----------------------------- */
 
     callNode(node, env) {
@@ -1888,6 +2459,9 @@
         // The ml library has a parameter called `net`, and `net` is also the
         // name of the network tool group.
         if (object.type === "variable" && NAMESPACES.has(object.name) && !env.has(object.name)) {
+          if (object.name === "memory" && node.callee.name === "free" && node.args.length === 1 && !node.args[0].name) {
+            return this.memoryFree(node.args[0].value, env, node.line);
+          }
           return this.namespaceCall(`${object.name}.${node.callee.name}`, node.args.map(
             (arg) => ({ name: arg.name, value: this.evaluate(arg.value, env) })
           ), node.line);
@@ -1981,8 +2555,7 @@
         if (name === "comptime") {
           return args.length ? args[0].value : null;
         }
-        if (name === "inline_c" || name === "inline_asm" || name === "c.include" || name === "init.alloc" ||
-            name === "init.gc" || name === "init.alignment") {
+        if (name === "inline_c" || name === "inline_asm" || name === "c.include") {
           throw new PulseError(
             `${name} ${NOT_IN_PREVIEW}. Build your program with the real compiler.`,
             node.line
@@ -1992,7 +2565,7 @@
           return this.inputCall(name, args, node.line);
         }
 
-        const pulseFunction = env.has(name) ? env.lookup(name) : null;
+        const pulseFunction = env.has(name) ? env.lookup(name, node.line) : null;
         if (pulseFunction instanceof PulseFunction) {
           return this.callFunction(pulseFunction, args, node.line);
         }
@@ -2082,9 +2655,13 @@
         if (error instanceof ReturnSignal) return error.value;
         throw error;
       } finally {
-        while (env.deferred && env.deferred.length > 0) {
-          const body = env.deferred.pop();
-          this.executeBlock(body, env);
+        try {
+          while (env.deferred && env.deferred.length > 0) {
+            const body = env.deferred.pop();
+            this.executeBlock(body, env);
+          }
+        } finally {
+          env.releaseLocals();
         }
       }
     }
@@ -2117,9 +2694,13 @@
         if (error instanceof ReturnSignal) return error.value;
         throw error;
       } finally {
-        while (env.deferred && env.deferred.length > 0) {
-          const body = env.deferred.pop();
-          this.executeBlock(body, env);
+        try {
+          while (env.deferred && env.deferred.length > 0) {
+            const body = env.deferred.pop();
+            this.executeBlock(body, env);
+          }
+        } finally {
+          env.releaseLocals();
         }
       }
     }
@@ -2145,6 +2726,15 @@
       } catch (error) {
         if (error instanceof ReturnSignal) return error.value;
         throw error;
+      } finally {
+        try {
+          while (env.deferred && env.deferred.length > 0) {
+            const body = env.deferred.pop();
+            this.executeBlock(body, env);
+          }
+        } finally {
+          env.releaseLocals();
+        }
       }
     }
 
@@ -2167,20 +2757,54 @@
           return (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
         }
         if (member === "wait") {
-          // A real pause would freeze the page. The preview returns at once,
-          // so the program runs to the end. A wait of any length is accepted.
           if (values.length > 1) {
             throw new PulseError("time.wait takes zero or one number.", line);
           }
-          if (values.length === 1 && typeof values[0] !== "number") {
-            throw new PulseError("time.wait needs a number of seconds.", line);
+          let seconds = 1;
+          if (values.length === 1) {
+            if (typeof values[0] !== "number" || !Number.isFinite(values[0])) {
+              throw new PulseError("Runtime error: time.wait needs a number of seconds that is zero or more.", line);
+            }
+            seconds = values[0];
           }
+          if (seconds < 0) {
+            throw new PulseError("Runtime error: time.wait needs a number of seconds that is zero or more.", line);
+          }
+          if (seconds > 86400) {
+            throw new PulseError("Runtime error: time.wait is limited to one day.", line);
+          }
+          busyWait(seconds * 1000);
           return null;
         }
       }
-      if (group === "memory" || group === "file" || group === "directory" ||
-          group === "net" || group === "init" || group === "c" ||
-          group === "comptime") {
+      if (group === "file") return fileCall(this.files, member, values, line);
+      if (group === "directory") return directoryCall(this.files, member, values, line);
+      if (group === "net") return netCall(this, member, values, line);
+      if (group === "memory") {
+        if (member === "read") {
+          if (values.length !== 1) throw new PulseError("memory.read takes one memory address.", line);
+          return readPointerValue(values[0], line);
+        }
+        if (member === "write") {
+          if (values.length !== 2) throw new PulseError("memory.write takes a memory address and a value.", line);
+          writePointerValue(values[0], values[1], line);
+          return null;
+        }
+        if (member === "copy" || member === "move") {
+          if (values.length !== 2) throw new PulseError(`memory.${member} takes a destination and a source address.`, line);
+          const copied = readPointerValue(values[1], line);
+          writePointerValue(values[0], copied, line);
+          return null;
+        }
+        if (member === "free") {
+          if (values.length !== 1) throw new PulseError("memory.free takes one memory address.", line);
+          freePointerValue(values[0], line);
+          return null;
+        }
+        throw new PulseError(`Unknown tool 'memory.${member}'.`, line);
+      }
+      if (group === "init") return initCall(member, values, line);
+      if (group === "c" || group === "comptime") {
         throw new PulseError(
           `${name} ${NOT_IN_PREVIEW}. Use the real Pulse compiler for this.`,
           line
@@ -2841,11 +3465,194 @@
     throw new PulseError(`Unknown tool 'json.${name}'.`, line);
   }
 
+  function busyWait(milliseconds) {
+    if (milliseconds <= 0) return;
+    const end = Date.now() + milliseconds;
+    while (Date.now() < end) {
+      // Busy wait, like the compiled Pulse runtime, to keep the preview
+      // synchronous so the next statement runs after the pause.
+    }
+  }
+
+  function fileCall(files, name, values, line) {
+    const need = (count) => {
+      if (values.length !== count) {
+        throw new PulseError(`file.${name} takes ${count} value(s).`, line);
+      }
+    };
+    switch (name) {
+      case "exists":
+        need(1);
+        return files.exists(values[0], line);
+      case "size":
+        need(1);
+        return files.size(values[0], line);
+      case "info": {
+        need(1);
+        const info = files.info(values[0], line);
+        const result = new PulseDict();
+        result.set("exists", info.exists);
+        result.set("size", info.size);
+        result.set("is_file", info.is_file);
+        result.set("is_directory", info.is_directory);
+        result.set("modified", info.modified);
+        return result;
+      }
+      case "load":
+        need(1);
+        return files.load(values[0], line);
+      case "save":
+        need(2);
+        return files.save(values[0], toText(values[1]), line);
+      case "add":
+        need(2);
+        return files.add(values[0], toText(values[1]), line);
+      case "remove":
+        need(1);
+        return files.remove(values[0], line);
+      default:
+        throw new PulseError(`Unknown tool 'file.${name}'.`, line);
+    }
+  }
+
+  function directoryCall(files, name, values, line) {
+    const need = (count) => {
+      if (values.length !== count) {
+        throw new PulseError(`directory.${name} takes ${count} value(s).`, line);
+      }
+    };
+    switch (name) {
+      case "create":
+        need(1);
+        return files.createDir(values[0], line);
+      case "list":
+        need(1);
+        return files.listDir(values[0], line);
+      case "remove":
+        need(1);
+        return files.removeDir(values[0], line);
+      default:
+        throw new PulseError(`Unknown tool 'directory.${name}'.`, line);
+    }
+  }
+
+  function initCall(name, values, line) {
+    if (name === "gc") {
+      if (values.length !== 1 || typeof values[0] !== "boolean") {
+        throw new PulseError("Runtime error: init.gc expects true or false.", line);
+      }
+      return null;
+    }
+    if (name === "alignment") {
+      if (values.length !== 1 || typeof values[0] !== "number" || !Number.isInteger(values[0]) ||
+          values[0] < 8 || (values[0] & (values[0] - 1)) !== 0) {
+        throw new PulseError("Runtime error: init.alignment expects a power of two at least sizeof(void*).", line);
+      }
+      return null;
+    }
+    if (name === "alloc") {
+      if (values.length !== 1 || typeof values[0] !== "number" || !Number.isFinite(values[0]) || values[0] < 0) {
+        throw new PulseError("Runtime error: init.alloc expects a valid positive byte count.", line);
+      }
+      return null;
+    }
+    throw new PulseError(`Unknown tool 'init.${name}'.`, line);
+  }
+
+  function netCall(interpreter, name, values, line) {
+    const need = (count) => {
+      if (values.length !== count) {
+        throw new PulseError(`net.${name} takes ${count} value(s).`, line);
+      }
+    };
+    if (name === "get") {
+      need(1);
+      const url = toText(values[0]);
+      if (!/^https?:\/\//i.test(url)) {
+        throw new PulseError(
+          "Runtime error: net.get supports http:// and https:// addresses only.",
+          line
+        );
+      }
+      if (interpreter.netGet) return interpreter.netGet(url, line);
+      if (typeof XMLHttpRequest === "undefined") {
+        throw new PulseError(
+          "Runtime error: net.get is not available here. Run net.get in the browser, or pass a netGet function in Node.",
+          line
+        );
+      }
+      try {
+        const request = new XMLHttpRequest();
+        request.open("GET", url, false);
+        request.send(null);
+        if (request.status === 0) {
+          throw new Error("blocked or unreachable");
+        }
+        return request.responseText;
+      } catch (error) {
+        throw new PulseError(
+          `Runtime error: net.get could not fetch '${url}'. In a browser the server must allow cross-origin requests (CORS), and the address must use http or https.`,
+          line
+        );
+      }
+    }
+    if (name === "connect") {
+      need(2);
+      const host = toText(values[0]);
+      const port = values[1];
+      if (!host) throw new PulseError("Runtime error: net.connect needs a host name.", line);
+      if (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new PulseError("Runtime error: net.connect needs a port between 1 and 65535.", line);
+      }
+      const handle = interpreter.nextNetHandle++;
+      interpreter.netHandles.set(handle, { host, port, closed: false });
+      return handle;
+    }
+    if (name === "send") {
+      need(2);
+      const socket = interpreter.netHandles.get(values[0]);
+      if (!socket || socket.closed) {
+        throw new PulseError("Runtime error: net.send connection is not open.", line);
+      }
+      const text = toText(values[1]);
+      const encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+      const bytes = encoder ? encoder.encode(text).length : (typeof Buffer !== "undefined" ? Buffer.byteLength(text, "utf8") : text.length);
+      return bytes;
+    }
+    if (name === "receive") {
+      need(2);
+      const socket = interpreter.netHandles.get(values[0]);
+      if (!socket) {
+        throw new PulseError("Runtime error: net.receive connection is not open.", line);
+      }
+      const limit = values[1];
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 1000000) {
+        throw new PulseError("Runtime error: net.receive needs a limit between 1 and 1000000 bytes.", line);
+      }
+      if (socket.closed) throw new PulseError("Runtime error: net.receive connection is not open.", line);
+      return "";
+    }
+    if (name === "close") {
+      need(1);
+      const socket = interpreter.netHandles.get(values[0]);
+      if (socket) socket.closed = true;
+      return null;
+    }
+    throw new PulseError(`Unknown tool 'net.${name}'.`, line);
+  }
+
   function pathCall(name, args, line) {
     const text = () => toText(args[0]);
-    const separator = "\\";
+    const separator = "/";
     switch (name) {
-      case "join": return `${text().replace(/[\\/]+$/, "")}${separator}${toText(args[1])}`;
+      case "join": {
+        const first = text();
+        const second = toText(args[1]);
+        if (!first) return second;
+        if (!second) return first;
+        if (/[\\/]$/.test(first) || /^[\\/]/.test(second)) return first + second;
+        return first + separator + second;
+      }
       case "name": return text().split(/[\\/]/).pop();
       case "stem": {
         const base = text().split(/[\\/]/).pop();
@@ -2858,12 +3665,17 @@
         return dot > 0 ? base.slice(dot) : "";
       }
       case "directory": {
-        const parts = text().split(/[\\/]/);
+        const raw = text();
+        if (!/[\\/]/.test(raw)) return ".";
+        const parts = raw.split(/[\\/]/);
         parts.pop();
-        return parts.join(separator);
+        const joined = parts.join(separator);
+        return joined === "" ? "/" : joined;
       }
-      case "absolute":
-        throw new PulseError(`path.absolute ${NOT_IN_PREVIEW}.`, line);
+      case "absolute": {
+        const normalized = normalizeVirtualPath(text(), line);
+        return "/" + normalized;
+      }
       case "separator": return separator;
       default:
         throw new PulseError(`Unknown tool 'path.${name}'.`, line);
@@ -3324,6 +4136,28 @@
     const pattern = /^func\s+([A-Za-z_]\w*)/gm;
     let found;
     while ((found = pattern.exec(body)) !== null) names.add(found[1]);
+    // Top-level module variables are readable through the alias too,
+    // for example `h.factor` after `let factor = 10`.
+    let depth = 0;
+    for (const rawLine of body.split(/\r?\n/)) {
+      const noComment = rawLine.replace(/#.*$/, "");
+      const bare = noComment.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+      const line = noComment.trim();
+      if (depth === 0) {
+        const match = /^(?:let|const|var)\s*(?::[^\s=]+)?\s*(.*)$/.exec(line);
+        if (match) {
+          const beforeValue = match[1].split("=")[0];
+          for (const part of beforeValue.split(",")) {
+            const nameMatch = /^\s*\*?\s*([A-Za-z_]\w*)/.exec(part);
+            if (nameMatch) names.add(nameMatch[1]);
+          }
+        }
+      }
+      for (const ch of bare) {
+        if (ch === "{") depth += 1;
+        else if (ch === "}" && depth > 0) depth -= 1;
+      }
+    }
     return rewriteCode(body, function (word, end) {
       return { text: names.has(word) ? prefix + "_" + word : word, next: end };
     });
@@ -3382,11 +4216,29 @@
     });
   }
 
+  function moduleBody(name, libraries, files) {
+    if (Object.prototype.hasOwnProperty.call(libraries, name)) {
+      return String(libraries[name]);
+    }
+    if (files) {
+      const candidates = [name + ".pulse", name];
+      for (const candidate of candidates) {
+        try {
+          if (files.isFile(candidate)) return files.load(candidate);
+        } catch (error) {
+          // Try the next name.
+        }
+      }
+    }
+    return null;
+  }
+
   // Expand one module: its own `use` lines first, then its function names.
   // A module that this module uses is placed before it, and its names keep
   // both aliases, so two modules cannot clash. `stack` stops circular use.
-  function expandModule(name, prefix, libraries, stack) {
-    const body = String(libraries[name]);
+  function expandModule(name, prefix, libraries, stack, files) {
+    const body = moduleBody(name, libraries, files);
+    if (body === null) return "";
     const kept = [];
     const parts = [];
     const renames = [];
@@ -3401,14 +4253,15 @@
       kept.push("");
       if (MODULE_GROUPS.has(innerName)) {
         renames.push([innerAlias, innerName, true]);
-      } else if (Object.prototype.hasOwnProperty.call(libraries, innerName)) {
+      } else if (moduleBody(innerName, libraries, files) !== null) {
         if (stack.indexOf(innerName) === -1) {
           parts.push(
             expandModule(
               innerName,
               prefix + "_" + innerAlias,
               libraries,
-              stack.concat([innerName])
+              stack.concat([innerName]),
+              files
             )
           );
           renames.push([innerAlias, prefix + "_" + innerAlias, false]);
@@ -3431,7 +4284,7 @@
   // Replace each `use <name> -> <alias>` line with the module itself.
   // Built-in groups get a second name. A name that is not available is left
   // alone, so the parser can report it.
-  function expandLibraries(source, libraries) {
+  function expandLibraries(source, libraries, files) {
     const text = String(source);
     const libs = libraries || {};
     const kept = [];
@@ -3448,9 +4301,9 @@
       if (MODULE_GROUPS.has(name)) {
         kept.push("");
         renames.push([alias, name, true]);
-      } else if (Object.prototype.hasOwnProperty.call(libs, name)) {
+      } else if (moduleBody(name, libs, files) !== null) {
         kept.push("");
-        parts.push(expandModule(name, alias, libs, [name]));
+        parts.push(expandModule(name, alias, libs, [name], files));
         renames.push([alias, alias, false]);
       } else {
         kept.push(line);
@@ -3472,21 +4325,22 @@
 
   function runPulse(source, options) {
     const output = [];
+    const files = (options && options.files) || createFileSystem();
     try {
       const libraries = options && options.libraries;
-      const tokens = lex(expandLibraries(source, libraries));
+      const tokens = lex(expandLibraries(source, libraries, files));
       const parser = new Parser(tokens);
       const statements = parser.parseProgram();
-      const interpreter = new Interpreter(options && options.graphics);
+      const interpreter = new Interpreter(options && options.graphics, files, options);
       currentInterpreter = interpreter;
       interpreter.output = output;
       interpreter.run(statements);
-      return { output, error: null, line: null };
+      return { output, error: null, line: null, files };
     } catch (error) {
       if (error instanceof PulseError) {
-        return { output, error: error.message, line: error.line || null };
+        return { output, error: error.message, line: error.line || null, files };
       }
-      return { output, error: `Internal preview error: ${error.message}`, line: null };
+      return { output, error: `Internal preview error: ${error.message}`, line: null, files };
     } finally {
       currentInterpreter = null;
     }
@@ -3494,15 +4348,14 @@
 
   return {
     run: runPulse,
+    createFileSystem: createFileSystem,
     createCanvasDevice: createCanvasDevice,
-    version: "0.9.0-preview",
+    version: "0.9.4-preview",
     unsupported: [
       "match",
       "generators (yield)",
-      "modules that need a file (use math and use time work, and the libraries in lib/ are included)",
-      "memory and pointer tools",
-      "file, directory and net tools",
-      "operator overloading",
+      "inline C, inline assembly and c.include",
+      "raw TCP sockets from net.connect (the browser preview gives a local handle only)",
       "very large integers above 2^53",
     ],
   };
